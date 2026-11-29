@@ -1,4 +1,4 @@
-<!-- <?php
+<?php
 session_start();
 // Enforce strict authorization checks
 if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
@@ -182,4 +182,4 @@ include '../includes/sidebar.php';
     </div>
 </div>
 
-<?php include '../includes/footer.php'; ?> -->
+<?php include '../includes/footer.php'; ?>
