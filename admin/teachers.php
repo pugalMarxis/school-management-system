@@ -24,31 +24,37 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Faculty Directory</h4>
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Faculty Directory</h4>
+        <p class="page-header-subtitle">Manage faculty profiles, subject specializations, and system credentials (<?php echo count($teachers); ?> active).</p>
+    </div>
     <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addTeacherModal">
         <i class="fa-solid fa-user-plus me-2"></i>Add Faculty Member
     </button>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-body">
-        <input type="text" id="teacherSearch" class="form-control" placeholder="Search by faculty name, structural ID, field of specialization...">
+<div class="card filter-bar-card mb-4">
+    <div class="card-body p-3">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 12px 0 0 12px; border-color: var(--ed-border);"><i class="fa-solid fa-magnifying-glass"></i></span>
+            <input type="text" id="teacherSearch" class="form-control border-start-0" style="border-radius: 0 12px 12px 0;" placeholder="Search by faculty name, employee ID, or specialization...">
+        </div>
     </div>
 </div>
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-check me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
 
-<div class="card border-0 shadow-sm rounded-4 text-dark bg-white">
+<div class="card text-dark bg-white">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="teacherTable">
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th class="ps-4">Employee ID</th>
                         <th>Name</th>
@@ -60,25 +66,27 @@ include '../includes/sidebar.php';
                 </thead>
                 <tbody>
                     <?php if(empty($teachers)): ?>
-                        <tr><td colspan="6" class="text-center py-4 text-muted">No faculty entries currently mapped.</td></tr>
+                        <tr><td colspan="6" class="text-center py-5 text-muted"><i class="fa-solid fa-chalkboard-user fa-2x mb-2 opacity-25 d-block"></i>No faculty entries currently mapped.</td></tr>
                     <?php else: ?>
                         <?php foreach($teachers as $row): ?>
                             <tr>
-                                <td class="ps-4 fw-semibold"><?php echo htmlspecialchars($row['employee_id']); ?></td>
-                                <td><?php echo htmlspecialchars($row['name']); ?></td>
-                                <td><span class="badge bg-success-subtle text-success border px-2.5 py-1.5 rounded-pill"><?php echo htmlspecialchars($row['specialization'] ?? 'Generalist'); ?></span></td>
-                                <td><?php echo htmlspecialchars($row['phone'] ?? 'N/A'); ?></td>
-                                <td><small class="text-muted"><?php echo htmlspecialchars($row['username']); ?></small></td>
+                                <td class="ps-4 fw-bold font-monospace text-primary"><?php echo htmlspecialchars($row['employee_id']); ?></td>
+                                <td class="fw-semibold"><?php echo htmlspecialchars($row['name']); ?></td>
+                                <td><span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill"><?php echo htmlspecialchars($row['specialization'] ?? 'Generalist'); ?></span></td>
+                                <td class="tabular-nums text-muted"><?php echo htmlspecialchars($row['phone'] ?? 'N/A'); ?></td>
+                                <td><span class="badge bg-light text-secondary border rounded-pill px-2 py-1"><?php echo htmlspecialchars($row['username']); ?></span></td>
                                 <td class="text-end pe-4">
                                     <button class="btn btn-sm btn-light border edit-teacher-btn" 
                                             data-id="<?php echo $row['id']; ?>"
                                             data-name="<?php echo htmlspecialchars($row['name']); ?>"
                                             data-specialization="<?php echo htmlspecialchars($row['specialization']); ?>"
-                                            data-phone="<?php echo htmlspecialchars($row['phone']); ?>">
+                                            data-phone="<?php echo htmlspecialchars($row['phone']); ?>"
+                                            title="Edit Faculty">
                                         <i class="fa-solid fa-user-pen text-success"></i>
                                     </button>
                                     <a href="teacher_process.php?action=delete&id=<?php echo $row['id']; ?>&user_id=<?php echo $row['user_id']; ?>" 
                                        class="btn btn-sm btn-light border ms-1" 
+                                       title="Delete Faculty"
                                        onclick="return confirm('Purge selected teacher? This structural action permanently severs authorization maps.');">
                                         <i class="fa-solid fa-trash-can text-danger"></i>
                                     </a>
@@ -96,8 +104,8 @@ include '../includes/sidebar.php';
     <div class="modal-dialog modal-dialog-centered">
         <form action="teacher_process.php?action=create" method="POST" class="modal-content border-0 shadow">
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title fw-bold">Add Faculty Profile</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-with="modal" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2"></i>Add Faculty Profile</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="mb-3">

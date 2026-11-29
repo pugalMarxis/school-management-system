@@ -38,17 +38,25 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<h4 class="fw-bold text-dark mb-4">Academic Grade Book Entry Ledger</h4>
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Academic Grade Book Entry Ledger</h4>
+        <p class="page-header-subtitle">Filter by exam, class, and subject to enter or update student assessment marks.</p>
+    </div>
+</div>
 
 <?php if(isset($_SESSION['status_msg'])): ?>
-    <div class="alert alert-info alert-dismissible fade show"><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?></div>
+    <div class="alert alert-info alert-dismissible fade show">
+        <i class="fa-solid fa-circle-info me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
 <?php endif; ?>
 
-<div class="card border-0 shadow-sm rounded-4 mb-4 bg-dark bg-opacity-5 border-start border-dark border-4">
-    <div class="card-body">
+<div class="card filter-bar-card mb-4">
+    <div class="card-body p-4">
         <form method="GET" class="row g-3 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small fw-bold text-muted">Target Exam Term</label>
+                <label class="form-label">Target Exam Term</label>
                 <select name="exam_id" class="form-select" required>
                     <option value="">-- Choose Exam --</option>
                     <?php foreach($exams as $e): ?>
@@ -57,7 +65,7 @@ include '../includes/sidebar.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small fw-bold text-muted">Class Group</label>
+                <label class="form-label">Class Group</label>
                 <select name="class_id" class="form-select" required>
                     <option value="">-- Choose Class --</option>
                     <?php foreach($classes as $c): ?>
@@ -66,7 +74,7 @@ include '../includes/sidebar.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small fw-bold text-muted">Curriculum Subject</label>
+                <label class="form-label">Curriculum Subject</label>
                 <select name="subject_id" class="form-select" required>
                     <option value="">-- Choose Subject --</option>
                     <?php foreach($subjects as $sub): ?>
@@ -75,14 +83,14 @@ include '../includes/sidebar.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <button type="submit" class="btn btn-dark w-100 fw-medium">Open Score Card Sheet</button>
+                <button type="submit" class="btn btn-primary w-100">Open Score Card Sheet</button>
             </div>
         </form>
     </div>
 </div>
 
 <?php if(!empty($exam_id) && !empty($class_id) && !empty($subject_id)): ?>
-    <div class="card border-0 shadow-sm rounded-4 bg-white">
+    <div class="card bg-white">
         <form action="results_process.php" method="POST">
             <input type="hidden" name="exam_id" value="<?php echo htmlspecialchars($exam_id); ?>">
             <input type="hidden" name="subject_id" value="<?php echo htmlspecialchars($subject_id); ?>">
@@ -90,7 +98,7 @@ include '../includes/sidebar.php';
 
             <div class="card-body p-0 table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                    <thead>
                         <tr>
                             <th class="ps-4">Admission Number</th>
                             <th>Student Name</th>
@@ -100,22 +108,22 @@ include '../includes/sidebar.php';
                     </thead>
                     <tbody>
                         <?php if(empty($students)): ?>
-                            <tr><td colspan="4" class="text-center py-4 text-muted">No students found assigned to this tracking node.</td></tr>
+                            <tr><td colspan="4" class="text-center py-5 text-muted"><i class="fa-solid fa-file-invoice fa-2x mb-2 opacity-25 d-block"></i>No students found assigned to this tracking node.</td></tr>
                         <?php else: ?>
                             <?php foreach($students as $row): ?>
                                 <tr>
-                                    <td class="ps-4 font-monospace small"><?php echo htmlspecialchars($row['admission_no']); ?></td>
-                                    <td class="fw-medium"><?php echo htmlspecialchars($row['name']); ?></td>
+                                    <td class="ps-4 font-monospace small fw-bold text-primary"><?php echo htmlspecialchars($row['admission_no']); ?></td>
+                                    <td class="fw-semibold"><?php echo htmlspecialchars($row['name']); ?></td>
                                     <td>
                                         <input type="number" step="0.01" min="0" max="100" 
                                                name="marks[<?php echo $row['student_id']; ?>]" 
-                                               class="form-control form-control-sm border-secondary-subtle" 
+                                               class="form-control form-control-sm tabular-nums" 
                                                value="<?php echo isset($row['marks_obtained']) ? htmlspecialchars($row['marks_obtained']) : ''; ?>" 
                                                placeholder="Enter Score" required>
                                     </td>
                                     <td>
                                         <input type="number" name="max_marks[<?php echo $row['student_id']; ?>]" 
-                                               class="form-control form-control-sm bg-light" 
+                                               class="form-control form-control-sm bg-light tabular-nums" 
                                                value="<?php echo htmlspecialchars($row['max_marks'] ?? '100'); ?>" readonly>
                                     </td>
                                 </tr>
@@ -125,8 +133,8 @@ include '../includes/sidebar.php';
                 </table>
             </div>
             <?php if(!empty($students)): ?>
-                <div class="card-footer bg-light p-3 text-end rounded-bottom-4">
-                    <button type="submit" class="btn btn-primary px-5 fw-bold">Commit Grading Ledger Matrix</button>
+                <div class="card-footer p-3 text-end">
+                    <button type="submit" class="btn btn-primary px-5">Commit Grading Ledger Matrix</button>
                 </div>
             <?php endif; ?>
         </form>

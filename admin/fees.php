@@ -23,54 +23,58 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Institutional Billing & Fee Register</h4>
-    <a href="payment_history.php" class="btn btn-outline-dark fw-medium">
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Institutional Billing &amp; Fee Register</h4>
+        <p class="page-header-subtitle">Configure fee structures, manage billing allocations, and record student payments.</p>
+    </div>
+    <a href="payment_history.php" class="btn btn-outline-primary">
         <i class="fa-solid fa-receipt me-2"></i>View Transaction History
     </a>
 </div>
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-info alert-dismissible fade show" role="alert">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-info me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
 
 <div class="row g-4">
     <div class="col-12 col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
-            <div class="card-header bg-white border-bottom p-4">
+        <div class="card bg-white h-100">
+            <div class="card-header p-4">
                 <h6 class="m-0 fw-bold text-dark"><i class="fa-solid fa-file-invoice-dollar text-primary me-2"></i>Configure Fee Type</h6>
             </div>
             <div class="card-body p-4">
                 <form action="fee_process.php?action=create_fee" method="POST">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">Fee Allocation Description</label>
+                        <label class="form-label">Fee Allocation Description</label>
                         <input type="text" name="fee_type" class="form-control" placeholder="e.g. Fall Term Tuition 2026" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">Fixed Invoiced Amount ($)</label>
-                        <input type="number" step="0.01" min="0" name="amount" class="form-control" placeholder="0.00" required>
+                        <label class="form-label">Fixed Invoiced Amount ($)</label>
+                        <input type="number" step="0.01" min="0" name="amount" class="form-control tabular-nums" placeholder="0.00" required>
                     </div>
                     <div class="mb-4">
-                        <label class="form-label small fw-bold text-muted">Payment Deadline Due Date</label>
+                        <label class="form-label">Payment Deadline Due Date</label>
                         <input type="date" name="due_date" class="form-control" required>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2.5">Generate Invoiced Class Structure</button>
+                    <button type="submit" class="btn btn-primary w-100 py-2">Generate Invoiced Class Structure</button>
                 </form>
             </div>
         </div>
     </div>
 
     <div class="col-12 col-lg-8">
-        <div class="card border-0 shadow-sm rounded-4 bg-white h-100">
-            <div class="card-header bg-white border-bottom p-4">
-                <h6 class="m-0 fw-bold text-dark"><i class="fa-solid fa-list-check text-secondary me-2"></i>Active Billing Allocations</h6>
+        <div class="card bg-white h-100">
+            <div class="card-header p-4 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold text-dark"><i class="fa-solid fa-list-check text-primary me-2"></i>Active Billing Allocations</h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1"><?php echo count($feesList); ?> Structures</span>
             </div>
             <div class="card-body p-0 table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                    <thead>
                         <tr>
                             <th class="ps-4">Billing Fee Allocation</th>
                             <th>Cost Base</th>
@@ -80,13 +84,13 @@ include '../includes/sidebar.php';
                     </thead>
                     <tbody>
                         <?php if(empty($feesList)): ?>
-                            <tr><td colspan="4" class="text-center py-4 text-muted">No institutional invoices exist.</td></tr>
+                            <tr><td colspan="4" class="text-center py-5 text-muted"><i class="fa-solid fa-wallet fa-2x mb-2 opacity-25 d-block"></i>No institutional invoices exist.</td></tr>
                         <?php else: ?>
                             <?php foreach($feesList as $fee): ?>
                                 <tr>
                                     <td class="ps-4 fw-bold text-dark"><?php echo htmlspecialchars($fee['fee_type']); ?></td>
-                                    <td class="fw-medium text-success">$<?php echo number_format($fee['amount'], 2); ?></td>
-                                    <td class="text-muted"><i class="fa-regular fa-calendar-times me-2"></i><?php echo date('M d, Y', strtotime($fee['due_date'])); ?></td>
+                                    <td class="fw-bold text-success tabular-nums">$<?php echo number_format($fee['amount'], 2); ?></td>
+                                    <td class="text-muted"><i class="fa-regular fa-calendar me-2 opacity-75"></i><?php echo date('M d, Y', strtotime($fee['due_date'])); ?></td>
                                     <td class="text-end pe-4">
                                         <button class="btn btn-sm btn-success px-3 collect-fee-btn" 
                                                 data-fee-id="<?php echo $fee['id']; ?>"

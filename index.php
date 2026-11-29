@@ -18,152 +18,236 @@ if (isset($_SESSION['user_id'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduManage Portal - Login</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- FontAwesome 6 -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <!-- Google Fonts -->
+    <title>EduManage Portal - Sign In</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
 
     <style>
         :root {
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --dark-bg: #0f172a;
-            --card-bg: rgba(255, 255, 255, 0.95);
+            --ed-royal: #2563EB;
+            --ed-deep: #1746B5;
+            --ed-bright: #3B82F6;
+            --ed-sky: #60A5FA;
+            --ed-light-sky: #DBEAFE;
+            --ed-soft-blue: #EFF6FF;
+            --ed-navy: #172554;
+            --ed-slate: #64748B;
+            --ed-gold: #F59E0B;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: var(--dark-bg);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 52%, #BFDBFE 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0;
+            padding: 1.25rem;
             overflow-x: hidden;
             position: relative;
+            color: var(--ed-navy);
         }
 
-        /* Ambient Animated Glowing Backdrops */
-        .glow-orb {
-            position: absolute;
+        /* Ambient Soft 3D Studio Orbs */
+        .ambient-orb {
+            position: fixed;
             border-radius: 50%;
-            filter: blur(90px);
-            opacity: 0.45;
+            filter: blur(70px);
+            opacity: 0.55;
             z-index: 0;
-            animation: floatGlow 10s ease-in-out infinite alternate;
+            pointer-events: none;
+            animation: orbDrift 12s ease-in-out infinite alternate;
         }
-        .glow-1 {
-            width: 450px;
-            height: 450px;
-            background: #6366f1;
-            top: -100px;
+        .orb-1 {
+            width: 420px;
+            height: 420px;
+            background: #93C5FD;
+            top: -120px;
             left: -100px;
         }
-        .glow-2 {
-            width: 400px;
-            height: 400px;
-            background: #a855f7;
-            bottom: -100px;
-            right: -100px;
-            animation-delay: -5s;
+        .orb-2 {
+            width: 380px;
+            height: 380px;
+            background: #60A5FA;
+            bottom: -110px;
+            right: -90px;
+            animation-delay: -6s;
         }
 
-        @keyframes floatGlow {
+        @keyframes orbDrift {
             0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(40px, 30px) scale(1.1); }
+            100% { transform: translate(28px, 20px) scale(1.06); }
         }
 
-        /* Split-Card Container */
+        /* Main Soft 3D Clay Card */
         .login-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: #FFFFFF;
+            border: 1px solid rgba(255, 255, 255, 0.95);
             border-radius: 28px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+            box-shadow:
+                0 28px 60px -12px rgba(23, 70, 181, 0.22),
+                0 10px 24px -8px rgba(37, 99, 235, 0.12),
+                inset 0 2px 0 rgba(255, 255, 255, 0.9);
             overflow: hidden;
             width: 100%;
-            max-width: 960px;
+            max-width: 980px;
             z-index: 1;
-            margin: 20px;
-            animation: cardScaleIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: cardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* Left Hero Panel */
+        @keyframes cardEnter {
+            from { opacity: 0; transform: translateY(18px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Left 3D Illustration Panel */
         .login-hero {
-            background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);
-            color: #ffffff;
-            padding: 3rem;
+            background: linear-gradient(180deg, #EFF6FF 0%, #DBEAFE 100%);
+            padding: 2.5rem 2.25rem;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             position: relative;
-            overflow: hidden;
+            border-right: 1px solid #E5EAF3;
         }
 
-        .login-hero::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
-            pointer-events: none;
-        }
-
-        .hero-badge {
+        .hero-brand-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
-            padding: 6px 14px;
-            border-radius: 30px;
-            font-size: 0.825rem;
-            font-weight: 600;
-            letter-spacing: 0.03em;
+            gap: 0.6rem;
+            background: #FFFFFF;
+            color: var(--ed-royal);
+            padding: 0.45rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.8125rem;
+            font-weight: 700;
             width: fit-content;
+            box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.18);
+        }
+
+        .hero-illustration-wrap {
+            position: relative;
+            margin: 1.5rem 0;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 18px 36px -10px rgba(23, 70, 181, 0.22);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            background: #DBEAFE;
+        }
+
+        .hero-illustration-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+
+        .hero-feature-strip {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 0.9rem 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .hero-feature-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--ed-bright), var(--ed-deep));
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 6px 14px -3px rgba(37, 99, 235, 0.4);
         }
 
         /* Right Form Panel */
         .login-form-wrapper {
-            padding: 3.5rem 3rem;
+            padding: 3.25rem 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
         }
 
-        .form-control-icon-wrapper {
-            position: relative;
-        }
-
-        .form-control-icon-wrapper .input-icon {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #94a3b8;
-            transition: color 0.2s ease;
-        }
-
-        .form-control-icon-wrapper .form-control {
-            padding-left: 48px;
-            padding-right: 48px;
-            height: 52px;
+        .welcome-crown-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
             border-radius: 14px;
-            border: 1px solid #e2e8f0;
+            background: #FEF3C7;
+            color: var(--ed-gold);
+            font-size: 1.2rem;
+            margin-bottom: 0.85rem;
+            box-shadow: 0 6px 14px -4px rgba(245, 158, 11, 0.35);
+        }
+
+        .welcome-title {
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: var(--ed-royal);
+            letter-spacing: -0.03em;
+            margin-bottom: 0.3rem;
+        }
+
+        /* Pill Inputs with Circular Blue Icon Medallions */
+        .pill-input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .pill-icon-medallion {
+            position: absolute;
+            left: 8px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--ed-bright), var(--ed-royal));
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.4);
+            z-index: 2;
+            pointer-events: none;
+            transition: transform 180ms ease;
+        }
+
+        .pill-input-group .form-control {
+            height: 54px;
+            padding-left: 56px;
+            padding-right: 48px;
+            border-radius: 9999px;
+            border: 1.5px solid #E5EAF3;
+            background-color: #F8FAFF;
+            color: var(--ed-navy);
             font-weight: 500;
-            transition: all 0.25s ease;
+            font-size: 0.95rem;
+            box-shadow: inset 0 2px 4px rgba(23, 37, 84, 0.03);
+            transition: all 200ms ease;
         }
 
-        .form-control-icon-wrapper .form-control:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+        .pill-input-group .form-control:focus {
+            background-color: #FFFFFF;
+            border-color: var(--ed-royal);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
         }
 
-        .form-control-icon-wrapper .form-control:focus + .input-icon {
-            color: var(--primary);
+        .pill-input-group .form-control:focus ~ .pill-icon-medallion {
+            transform: scale(1.06);
         }
 
         .password-toggle {
@@ -171,159 +255,147 @@ if (isset($_SESSION['user_id'])) {
             right: 16px;
             top: 50%;
             transform: translateY(-50%);
-            color: #94a3b8;
+            color: #94A3B8;
             cursor: pointer;
-            transition: color 0.2s ease;
             border: none;
             background: none;
-            padding: 0;
+            padding: 4px;
+            z-index: 2;
+            transition: color 180ms ease;
         }
 
         .password-toggle:hover {
-            color: var(--primary);
+            color: var(--ed-royal);
         }
 
-        .btn-submit {
-            height: 52px;
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        /* Pill Royal Blue CTA */
+        .btn-login-pill {
+            height: 54px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 55%, #1746B5 100%);
             border: none;
-            border-radius: 14px;
+            color: #FFFFFF;
             font-weight: 700;
             font-size: 1rem;
-            color: #ffffff;
-            box-shadow: 0 10px 20px -5px rgba(99, 102, 241, 0.4);
-            transition: all 0.3s ease;
+            letter-spacing: 0.01em;
+            box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.5);
+            transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        .btn-submit:hover {
+        .btn-login-pill:hover {
             transform: translateY(-2px);
-            box-shadow: 0 14px 26px -5px rgba(99, 102, 241, 0.5);
-            color: #ffffff;
+            box-shadow: 0 16px 30px -6px rgba(37, 99, 235, 0.6);
+            color: #FFFFFF;
         }
 
-        .btn-submit:active {
+        .btn-login-pill:active {
             transform: translateY(0);
         }
 
-        @keyframes cardScaleIn {
-            from {
-                opacity: 0;
-                transform: scale(0.96) translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1) translateY(0);
+        @media (max-width: 991.98px) {
+            .login-form-wrapper {
+                padding: 2.25rem 1.75rem;
             }
         }
     </style>
 </head>
 <body>
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
 
-    <!-- Ambient Glowing Orbs -->
-    <div class="glow-orb glow-1"></div>
-    <div class="glow-orb glow-2"></div>
+    <div class="login-card">
+        <div class="row g-0">
+            <!-- Left 3D Educational Illustration Panel -->
+            <div class="col-lg-6 login-hero d-none d-lg-flex">
+                <div class="hero-brand-pill">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>EduManage v2.0</span>
+                </div>
 
-    <div class="container d-flex justify-content-center align-items-center">
-        <div class="login-card">
-            <div class="row g-0">
-                
-                <!-- Left Hero Panel -->
-                <div class="col-lg-5 login-hero d-none d-lg-flex">
+                <div class="hero-illustration-wrap">
+                    <img src="assets/img/login-hero-3d.jpg" alt="EduManage 3D Academic Illustration">
+                </div>
+
+                <div class="hero-feature-strip">
+                    <div class="hero-feature-icon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
                     <div>
-                        <div class="hero-badge mb-4">
-                            <i class="fa-solid fa-shield-halved"></i> v2.0 Enterprise Portal
-                        </div>
-                        <h2 class="fw-bold display-6 mb-3" style="letter-spacing: -0.02em;">EduManage System</h2>
-                        <p class="text-white-50 leading-relaxed mb-0">
-                            Unified academic dashboard for administration, faculty instruction, and student success.
-                        </p>
-                    </div>
-
-                    <div class="mt-5">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-white bg-opacity-10 p-3 rounded-4">
-                                <i class="fa-solid fa-graduation-cap fa-2x text-white"></i>
-                            </div>
-                            <div>
-                                <h6 class="mb-0 fw-bold">Modular Campus Management</h6>
-                                <small class="text-white-50">Attendance • Grades • Finance • Library</small>
-                            </div>
-                        </div>
+                        <div class="fw-bold small text-dark">Unified Academic SaaS Portal</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">Attendance &bull; Grade Book &bull; Fees &bull; Library</div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Right Form Panel -->
-                <div class="col-lg-7">
-                    <div class="login-form-wrapper">
-                        <div class="text-center text-lg-start mb-4">
-                            <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.02em;">Welcome Back</h3>
-                            <p class="text-muted small">Please sign in to access your dashboard</p>
+            <!-- Right Login Form Panel -->
+            <div class="col-lg-6">
+                <div class="login-form-wrapper">
+                    <div class="text-center text-lg-start mb-4">
+                        <div class="welcome-crown-badge mx-auto mx-lg-0">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <h2 class="welcome-title">Welcome Back</h2>
+                        <p class="text-muted small mb-0">Login to continue your academic journey</p>
+                    </div>
+
+                    <!-- Session Error / Status Alert -->
+                    <?php
+                    $alertMsg = $_SESSION['login_error'] ?? $_SESSION['error'] ?? $_SESSION['status_msg'] ?? null;
+                    unset($_SESSION['login_error'], $_SESSION['error'], $_SESSION['status_msg']);
+                    ?>
+                    <?php if ($alertMsg): ?>
+                        <div class="alert alert-danger alert-dismissible fade show border-0 rounded-4 shadow-sm py-2 px-3 mb-4" role="alert">
+                            <div class="d-flex align-items-center gap-2 small fw-semibold">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <div><?php echo htmlspecialchars($alertMsg); ?></div>
+                            </div>
+                            <button type="button" class="btn-close small" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php endif; ?>
+
+                    <form action="login_process.php" method="POST" id="loginForm">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-bold ms-2 mb-1">Username or Email</label>
+                            <div class="pill-input-group">
+                                <input type="text" name="username" class="form-control" placeholder="Username or Email" required autofocus>
+                                <span class="pill-icon-medallion">
+                                    <i class="fa-solid fa-user"></i>
+                                </span>
+                            </div>
                         </div>
 
-                        <!-- Session Error Alert -->
-                        <?php if (isset($_SESSION['error']) || isset($_SESSION['status_msg'])): ?>
-                            <div class="alert alert-danger alert-dismissible fade show border-0 rounded-3 shadow-sm py-2.5 px-3 mb-4" role="alert">
-                                <div class="d-flex align-items-center gap-2 small fw-semibold">
-                                    <i class="fa-solid fa-triangle-exclamation"></i>
-                                    <div>
-                                        <?php 
-                                            if (isset($_SESSION['error'])) {
-                                                echo $_SESSION['error']; 
-                                                unset($_SESSION['error']);
-                                            } else {
-                                                echo $_SESSION['status_msg']; 
-                                                unset($_SESSION['status_msg']);
-                                            }
-                                        ?>
-                                    </div>
-                                </div>
-                                <button type="button" class="btn-close small" data-bs-dismiss="alert" aria-label="Close"></button>
+                        <div class="mb-4">
+                            <label class="form-label text-secondary small fw-bold ms-2 mb-1">Password</label>
+                            <div class="pill-input-group">
+                                <input type="password" name="password" id="passwordInput" class="form-control" placeholder="Password" required>
+                                <span class="pill-icon-medallion">
+                                    <i class="fa-solid fa-lock"></i>
+                                </span>
+                                <button type="button" class="password-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">
+                                    <i class="fa-regular fa-eye" id="togglePasswordIcon"></i>
+                                </button>
                             </div>
-                        <?php endif; ?>
+                        </div>
 
-                        <form action="login_process.php" method="POST">
-                            <!-- Username Input -->
-                            <div class="mb-3.5 mb-3">
-                                <label class="form-label text-secondary small fw-bold mb-1">Username or Email</label>
-                                <div class="form-control-icon-wrapper">
-                                    <input type="text" name="username" class="form-control" placeholder="Enter your username" required autofocus>
-                                    <i class="fa-regular fa-user input-icon"></i>
-                                </div>
-                            </div>
-
-                            <!-- Password Input -->
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label text-secondary small fw-bold mb-0">Password</label>
-                                </div>
-                                <div class="form-control-icon-wrapper">
-                                    <input type="password" name="password" id="passwordInput" class="form-control" placeholder="••••••••" required>
-                                    <i class="fa-solid fa-lock input-icon"></i>
-                                    <button type="button" class="password-toggle" id="togglePasswordBtn">
-                                        <i class="fa-regular fa-eye" id="togglePasswordIcon"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Submit Button -->
-                            <button type="submit" class="btn btn-submit w-100 mb-3">
-                                Sign In <i class="fa-solid fa-arrow-right ms-2"></i>
-                            </button>
-                        </form>
-
-                        <div class="text-center mt-4">
-                            <span class="text-muted extra-small" style="font-size: 0.8rem;">
-                                &copy; <?php echo date('Y'); ?> EduManage System. All rights reserved.
+                        <button type="submit" class="btn btn-login-pill w-100 mb-3" id="loginSubmitBtn">
+                            <span id="loginBtnLabel">Login <i class="fa-solid fa-arrow-right ms-2"></i></span>
+                            <span id="loginBtnSpinner" class="d-none">
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing In...
                             </span>
-                        </div>
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <span class="text-muted" style="font-size: 0.78rem;">
+                            &copy; <?php echo date('Y'); ?> EduManage System. All rights reserved.
+                        </span>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>
 
-    <!-- Password Visibility Toggle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const togglePasswordBtn = document.getElementById('togglePasswordBtn');
         const passwordInput = document.getElementById('passwordInput');
@@ -332,9 +404,13 @@ if (isset($_SESSION['user_id'])) {
         togglePasswordBtn.addEventListener('click', function () {
             const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
             passwordInput.setAttribute('type', type);
-            
             togglePasswordIcon.classList.toggle('fa-eye');
             togglePasswordIcon.classList.toggle('fa-eye-slash');
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', function () {
+            document.getElementById('loginBtnLabel').classList.add('d-none');
+            document.getElementById('loginBtnSpinner').classList.remove('d-none');
         });
     </script>
 </body>

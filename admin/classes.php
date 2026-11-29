@@ -1,4 +1,4 @@
-<?php
+<!-- <?php
 session_start();
 if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
     header("Location: ../index.php");
@@ -25,25 +25,28 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Class & Section Management</h4>
-    <button class="btn btn-warning text-dark fw-medium" data-bs-toggle="modal" data-bs-target="#addClassModal">
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Class &amp; Section Management</h4>
+        <p class="page-header-subtitle">Configure grade levels, sections, room assignments, and monitor class capacity.</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClassModal">
         <i class="fa-solid fa-layer-group me-2"></i>Create New Class
     </button>
 </div>
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-check me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
 
-<div class="card border-0 shadow-sm rounded-4 text-dark bg-white">
+<div class="card text-dark bg-white">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th class="ps-4">Class Level</th>
                         <th>Section</th>
@@ -54,15 +57,15 @@ include '../includes/sidebar.php';
                 </thead>
                 <tbody>
                     <?php if(empty($classes)): ?>
-                        <tr><td colspan="5" class="text-center py-4 text-muted">No classes configured yet.</td></tr>
+                        <tr><td colspan="5" class="text-center py-5 text-muted"><i class="fa-solid fa-school fa-2x mb-2 opacity-25 d-block"></i>No classes configured yet.</td></tr>
                     <?php else: ?>
                         <?php foreach($classes as $row): ?>
                             <tr>
                                 <td class="ps-4 fw-bold text-primary"><?php echo htmlspecialchars($row['class_name']); ?></td>
-                                <td><span class="badge bg-dark rounded-pill px-3 py-2"><?php echo htmlspecialchars($row['section']); ?></span></td>
-                                <td><?php echo htmlspecialchars($row['room_no'] ?? 'Unassigned'); ?></td>
+                                <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1"><?php echo htmlspecialchars($row['section']); ?></span></td>
+                                <td class="text-muted"><i class="fa-solid fa-door-open me-2 opacity-50"></i><?php echo htmlspecialchars($row['room_no'] ?? 'Unassigned'); ?></td>
                                 <td>
-                                    <span class="badge <?php echo ($row['student_count'] > 0) ? 'bg-success' : 'bg-secondary'; ?>">
+                                    <span class="badge tabular-nums <?php echo ($row['student_count'] > 0) ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border'; ?> rounded-pill px-3 py-1">
                                         <?php echo $row['student_count']; ?> Students
                                     </span>
                                 </td>
@@ -71,11 +74,13 @@ include '../includes/sidebar.php';
                                             data-id="<?php echo $row['id']; ?>"
                                             data-name="<?php echo htmlspecialchars($row['class_name']); ?>"
                                             data-section="<?php echo htmlspecialchars($row['section']); ?>"
-                                            data-room="<?php echo htmlspecialchars($row['room_no']); ?>">
+                                            data-room="<?php echo htmlspecialchars($row['room_no']); ?>"
+                                            title="Edit Class">
                                         <i class="fa-solid fa-pen text-primary"></i>
                                     </button>
                                     <a href="class_process.php?action=delete&id=<?php echo $row['id']; ?>" 
                                        class="btn btn-sm btn-light border ms-1" 
+                                       title="Delete Class"
                                        onclick="return confirm('Delete this class? Enrolled students will be marked as Unassigned.');">
                                         <i class="fa-solid fa-trash-can text-danger"></i>
                                     </a>
@@ -163,4 +168,4 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 </script>
 
-<?php include '../includes/footer.php'; ?>
+<?php include '../includes/footer.php'; ?> -->

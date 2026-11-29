@@ -45,8 +45,11 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Academic Schedule & Timetable Matrix</h4>
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Academic Schedule &amp; Timetable Matrix</h4>
+        <p class="page-header-subtitle">Build and inspect weekly class schedules, subject allocations, and instructor assignments.</p>
+    </div>
     <?php if(!empty($selected_class)): ?>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addScheduleModal">
             <i class="fa-solid fa-calendar-plus me-2"></i>Allocate Time Slot
@@ -56,16 +59,16 @@ include '../includes/sidebar.php';
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-info alert-dismissible fade show">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-info me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 <?php endif; ?>
 
-<div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+<div class="card filter-bar-card mb-4">
     <div class="card-body p-4">
         <form method="GET" class="row g-3 align-items-end">
             <div class="col-md-9">
-                <label class="form-label small fw-bold text-muted">Select Target Class Group Profile</label>
+                <label class="form-label">Select Target Class Group Profile</label>
                 <select name="class_id" class="form-select form-select-lg" required onchange="this.form.submit()">
                     <option value="">-- Choose Class Group to View Matrix --</option>
                     <?php foreach($classes as $c): ?>
@@ -76,46 +79,47 @@ include '../includes/sidebar.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <button type="submit" class="btn btn-dark btn-lg w-100 fw-medium">Load Schedule Matrix</button>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Load Schedule Matrix</button>
             </div>
         </form>
     </div>
 </div>
 
 <?php if(!empty($selected_class)): ?>
-    <div class="row g-3 row-cols-1 row-cols-md-2 row-cols-xl-3">
+    <div class="row g-4 row-cols-1 row-cols-md-2 row-cols-xl-3">
         <?php foreach($weekdays as $day): ?>
             <div class="col">
-                <div class="card h-100 border-0 shadow-sm rounded-4 bg-white">
-                    <div class="card-header bg-dark text-white p-3 border-0 rounded-top-4 d-flex justify-content-between align-items-center">
-                        <h6 class="m-0 fw-bold tracking-wide"><i class="fa-regular fa-calendar me-2"></i><?php echo $day; ?></h6>
-                        <span class="badge bg-light text-dark small rounded-pill">
-                            <?php echo isset($timetable_grid[$day]) ? count($timetable_grid[$day]) : 0; ?> Slots Assigned
+                <div class="card h-100 bg-white">
+                    <div class="card-header timetable-day-header p-3 border-0 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 fw-bold"><i class="fa-regular fa-calendar me-2"></i><?php echo $day; ?></h6>
+                        <span class="badge bg-white bg-opacity-25 text-white small rounded-pill px-2.5 py-1">
+                            <?php echo isset($timetable_grid[$day]) ? count($timetable_grid[$day]) : 0; ?> Slots
                         </span>
                     </div>
                     <div class="card-body p-3">
                         <?php if(empty($timetable_grid[$day])): ?>
-                            <div class="text-center py-5 text-muted small bg-light rounded-3 border border-dashed">
-                                <i class="fa-solid fa-calendar-xmark text-black-50 mb-2 fa-lg"></i><br>No educational periods allocated.
+                            <div class="text-center py-5 text-muted small bg-light rounded-4 border border-dashed">
+                                <i class="fa-solid fa-calendar-xmark opacity-50 mb-2 fa-lg"></i><br>No educational periods allocated.
                             </div>
                         <?php else: ?>
                             <div class="d-flex flex-column gap-3">
                                 <?php foreach($timetable_grid[$day] as $slot): ?>
-                                    <div class="p-3 bg-light rounded-3 border-start border-primary border-4 position-relative shadow-sm transition-hover">
+                                    <div class="p-3 timetable-slot-card position-relative">
                                         <div class="d-flex justify-content-between align-items-start">
-                                            <div>
-                                                <span class="badge bg-primary-subtle text-primary font-monospace mb-1.5 px-2 py-1 small">
+                                            <div class="pe-4">
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace mb-2 px-2 py-1">
                                                     <?php echo htmlspecialchars($slot['subject_code']); ?>
                                                 </span>
-                                                <h6 class="fw-bold text-dark mb-1 small"><?php echo htmlspecialchars($slot['subject_name']); ?></h6>
-                                                <p class="small text-muted m-0 mb-1"><i class="fa-solid fa-user-tie me-1"></i><?php echo htmlspecialchars($slot['teacher_name']); ?></p>
-                                                <small class="text-secondary fw-semibold">
+                                                <h6 class="fw-bold text-dark mb-1"><?php echo htmlspecialchars($slot['subject_name']); ?></h6>
+                                                <p class="small text-muted m-0 mb-1"><i class="fa-solid fa-user-tie me-1 text-primary opacity-75"></i><?php echo htmlspecialchars($slot['teacher_name']); ?></p>
+                                                <small class="text-secondary fw-semibold tabular-nums">
                                                     <i class="fa-regular fa-clock me-1"></i>
                                                     <?php echo date('h:i A', strtotime($slot['start_time'])); ?> - <?php echo date('h:i A', strtotime($slot['end_time'])); ?>
                                                 </small>
                                             </div>
                                             <a href="timetable_process.php?action=delete&id=<?php echo $slot['id']; ?>&class_id=<?php echo $selected_class; ?>" 
                                                class="btn btn-sm btn-outline-danger border-0 position-absolute top-0 end-0 mt-2 me-2 p-1 px-2"
+                                               title="Remove Slot"
                                                onclick="return confirm('Purge this operational timetable slot allocation record?');">
                                                 <i class="fa-solid fa-xmark"></i>
                                             </a>

@@ -29,18 +29,24 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Student Registry</h4>
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Student Registry</h4>
+        <p class="page-header-subtitle">Manage enrolled students, class assignments, and portal access accounts (<?php echo count($students); ?> total).</p>
+    </div>
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
         <i class="fa-solid fa-user-plus me-2"></i>Enroll New Student
     </button>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 mb-4">
-    <div class="card-body">
-        <div class="row g-3">
+<div class="card filter-bar-card mb-4">
+    <div class="card-body p-3">
+        <div class="row g-3 align-items-center">
             <div class="col-md-8">
-                <input type="text" id="studentSearch" class="form-control" placeholder="Search by name, admission number, or email...">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 12px 0 0 12px; border-color: var(--ed-border);"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" id="studentSearch" class="form-control border-start-0" style="border-radius: 0 12px 12px 0;" placeholder="Search by name, admission number, or email...">
+                </div>
             </div>
             <div class="col-md-4">
                 <select id="classFilter" class="form-select">
@@ -58,16 +64,16 @@ include '../includes/sidebar.php';
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-check me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
 
-<div class="card border-0 shadow-sm rounded-4 text-dark bg-white">
+<div class="card text-dark bg-white">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="studentTable">
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th class="ps-4">Admission No</th>
                         <th>Full Name</th>
@@ -79,30 +85,32 @@ include '../includes/sidebar.php';
                 </thead>
                 <tbody>
                     <?php if(empty($students)): ?>
-                        <tr><td colspan="6" class="text-center py-4 text-muted">No student accounts found.</td></tr>
+                        <tr><td colspan="6" class="text-center py-5 text-muted"><i class="fa-solid fa-user-graduate fa-2x mb-2 opacity-25 d-block"></i>No student accounts found.</td></tr>
                     <?php else: ?>
                         <?php foreach($students as $row): ?>
                             <tr>
-                                <td class="ps-4 fw-semibold"><?php echo htmlspecialchars($row['admission_no']); ?></td>
-                                <td><?php echo htmlspecialchars($row['name']); ?></td>
+                                <td class="ps-4 fw-bold font-monospace text-primary"><?php echo htmlspecialchars($row['admission_no']); ?></td>
+                                <td class="fw-semibold"><?php echo htmlspecialchars($row['name']); ?></td>
                                 <td>
-                                    <span class="badge bg-secondary-subtle text-secondary border px-2.5 py-1.5 rounded-pill">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
                                         <?php echo $row['class_name'] ? htmlspecialchars($row['class_name'] . ' - ' . $row['section']) : 'Unassigned'; ?>
                                     </span>
                                 </td>
-                                <td><?php echo htmlspecialchars($row['phone'] ?? 'N/A'); ?></td>
-                                <td><small class="text-muted"><?php echo htmlspecialchars($row['username']); ?></small></td>
+                                <td class="tabular-nums text-muted"><?php echo htmlspecialchars($row['phone'] ?? 'N/A'); ?></td>
+                                <td><span class="badge bg-light text-secondary border rounded-pill px-2 py-1"><?php echo htmlspecialchars($row['username']); ?></span></td>
                                 <td class="text-end pe-4">
                                     <button class="btn btn-sm btn-light border edit-student-btn" 
                                             data-id="<?php echo $row['id']; ?>"
                                             data-name="<?php echo htmlspecialchars($row['name']); ?>"
                                             data-dob="<?php echo $row['dob']; ?>"
                                             data-phone="<?php echo htmlspecialchars($row['phone']); ?>"
-                                            data-class="<?php echo $row['class_id']; ?>">
+                                            data-class="<?php echo $row['class_id']; ?>"
+                                            title="Edit Student">
                                         <i class="fa-solid fa-pen-to-square text-primary"></i>
                                     </button>
                                     <a href="student_process.php?action=delete&id=<?php echo $row['id']; ?>&user_id=<?php echo $row['user_id']; ?>" 
                                        class="btn btn-sm btn-light border ms-1" 
+                                       title="Delete Student"
                                        onclick="return confirm('Permanently remove this student registry profile? This destroys matching user credentials.');">
                                         <i class="fa-solid fa-trash text-danger"></i>
                                     </a>
@@ -120,8 +128,8 @@ include '../includes/sidebar.php';
     <div class="modal-dialog modal-dialog-centered">
         <form action="student_process.php?action=create" method="POST" class="modal-content border-0 shadow">
             <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title fw-bold">Enroll Student</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-with="modal" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2"></i>Enroll Student</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="mb-3">

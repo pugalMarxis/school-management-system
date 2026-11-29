@@ -19,8 +19,11 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Subject Curriculum Catalog</h4>
+<div class="page-header-bar">
+    <div>
+        <h4 class="page-header-title">Subject Curriculum Catalog</h4>
+        <p class="page-header-subtitle">Manage institutional course units and subject codes (<?php echo count($subjects); ?> subjects).</p>
+    </div>
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
         <i class="fa-solid fa-book-medical me-2"></i>Create New Subject
     </button>
@@ -28,33 +31,34 @@ include '../includes/sidebar.php';
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-check me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
 
-<div class="card border-0 shadow-sm rounded-4 text-dark bg-white">
+<div class="card text-dark bg-white">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th class="ps-4">Subject Code</th>
                         <th>Subject Name</th>
-                        <th class="text-end pg-4 pe-4">Actions</th>
+                        <th class="text-end pe-4">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if(empty($subjects)): ?>
-                        <tr><td colspan="3" class="text-center py-4 text-muted">No course units cataloged.</td></tr>
+                        <tr><td colspan="3" class="text-center py-5 text-muted"><i class="fa-solid fa-book fa-2x mb-2 opacity-25 d-block"></i>No course units cataloged.</td></tr>
                     <?php else: ?>
                         <?php foreach($subjects as $row): ?>
                             <tr>
-                                <td class="ps-4 fw-bold text-secondary"><?php echo htmlspecialchars($row['subject_code']); ?></td>
-                                <td class="fw-medium"><?php echo htmlspecialchars($row['subject_name']); ?></td>
+                                <td class="ps-4"><span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-3 py-1 rounded-pill"><?php echo htmlspecialchars($row['subject_code']); ?></span></td>
+                                <td class="fw-semibold"><?php echo htmlspecialchars($row['subject_name']); ?></td>
                                 <td class="text-end pe-4">
                                     <a href="subject_process.php?action=delete&id=<?php echo $row['id']; ?>" 
                                        class="btn btn-sm btn-light border" 
+                                       title="Delete Subject"
                                        onclick="return confirm('Purge this subject? This clears all matching academic records from results tables.');">
                                         <i class="fa-solid fa-trash text-danger"></i>
                                     </a>

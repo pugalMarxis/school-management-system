@@ -35,10 +35,13 @@ include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="fw-bold text-dark m-0">Library Vault Management</h4>
+<div class="page-header-bar">
     <div>
-        <button class="btn btn-outline-primary me-2" data-bs-toggle="modal" data-bs-target="#addBookModal">
+        <h4 class="page-header-title">Library Vault Management</h4>
+        <p class="page-header-subtitle">Manage book catalog inventory, ISBN records, and student circulation loans.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addBookModal">
             <i class="fa-solid fa-book-medical me-2"></i>Add New Book
         </button>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#issueBookModal">
@@ -49,7 +52,7 @@ include '../includes/sidebar.php';
 
 <?php if(isset($_SESSION['status_msg'])): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
+        <i class="fa-solid fa-circle-check me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php endif; ?>
@@ -57,12 +60,12 @@ include '../includes/sidebar.php';
 <!-- Tabs Navigation -->
 <ul class="nav nav-pills mb-4" id="libraryTabs" role="tablist">
     <li class="nav-item" role="presentation">
-        <button class="nav-link active fw-bold" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalog-pane" type="button" role="tab">
+        <button class="nav-link active" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalog-pane" type="button" role="tab">
             <i class="fa-solid fa-book me-2"></i>Book Catalog (<?php echo count($books); ?>)
         </button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link fw-bold" id="issues-tab" data-bs-toggle="tab" data-bs-target="#issues-pane" type="button" role="tab">
+        <button class="nav-link" id="issues-tab" data-bs-toggle="tab" data-bs-target="#issues-pane" type="button" role="tab">
             <i class="fa-solid fa-list-check me-2"></i>Issued Logs (<?php echo count($issuedBooks); ?>)
         </button>
     </li>
@@ -71,11 +74,11 @@ include '../includes/sidebar.php';
 <div class="tab-content" id="libraryTabsContent">
     <!-- Book Catalog Tab -->
     <div class="tab-pane fade show active" id="catalog-pane" role="tabpanel">
-        <div class="card border-0 shadow-sm rounded-4">
+        <div class="card">
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th class="ps-4">Title</th>
                                 <th>Author</th>
@@ -86,23 +89,24 @@ include '../includes/sidebar.php';
                         </thead>
                         <tbody>
                             <?php if(empty($books)): ?>
-                                <tr><td colspan="5" class="text-center py-4 text-muted">No books currently logged in catalog.</td></tr>
+                                <tr><td colspan="5" class="text-center py-5 text-muted"><i class="fa-solid fa-book fa-2x mb-2 opacity-25 d-block"></i>No books currently logged in catalog.</td></tr>
                             <?php else: ?>
                                 <?php foreach($books as $book): ?>
                                     <tr>
                                         <td class="ps-4 fw-semibold"><?php echo htmlspecialchars($book['title']); ?></td>
-                                        <td><?php echo htmlspecialchars($book['author']); ?></td>
-                                        <td><code class="text-dark"><?php echo htmlspecialchars($book['isbn'] ?? 'N/A'); ?></code></td>
+                                        <td class="text-muted"><?php echo htmlspecialchars($book['author']); ?></td>
+                                        <td><code class="text-primary bg-primary-subtle px-2 py-1 rounded"><?php echo htmlspecialchars($book['isbn'] ?? 'N/A'); ?></code></td>
                                         <td>
                                             <?php if($book['status'] === 'Available'): ?>
-                                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5 rounded-pill">Available</span>
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">Available</span>
                                             <?php else: ?>
-                                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-1.5 rounded-pill">Issued</span>
+                                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-1 rounded-pill">Issued</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-end pe-4">
                                             <a href="library_process.php?action=delete_book&id=<?php echo $book['id']; ?>" 
                                                class="btn btn-sm btn-light border text-danger" 
+                                               title="Delete Book"
                                                onclick="return confirm('Remove this book record from the system catalog?');">
                                                 <i class="fa-solid fa-trash"></i>
                                             </a>
@@ -119,11 +123,11 @@ include '../includes/sidebar.php';
 
     <!-- Circulation Log Tab -->
     <div class="tab-pane fade" id="issues-pane" role="tabpanel">
-        <div class="card border-0 shadow-sm rounded-4">
+        <div class="card">
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th class="ps-4">Book Title</th>
                                 <th>Student Name</th>
@@ -135,19 +139,19 @@ include '../includes/sidebar.php';
                         </thead>
                         <tbody>
                             <?php if(empty($issuedBooks)): ?>
-                                <tr><td colspan="6" class="text-center py-4 text-muted">No circulation records logged.</td></tr>
+                                <tr><td colspan="6" class="text-center py-5 text-muted"><i class="fa-solid fa-list-check fa-2x mb-2 opacity-25 d-block"></i>No circulation records logged.</td></tr>
                             <?php else: ?>
                                 <?php foreach($issuedBooks as $issue): ?>
                                     <tr>
                                         <td class="ps-4 fw-semibold"><?php echo htmlspecialchars($issue['title'] ?? 'Unknown Book'); ?></td>
                                         <td><?php echo htmlspecialchars($issue['student_name'] ?? 'N/A'); ?></td>
-                                        <td><?php echo htmlspecialchars($issue['issue_date']); ?></td>
-                                        <td><?php echo htmlspecialchars($issue['return_date'] ?? 'Pending'); ?></td>
+                                        <td class="tabular-nums text-muted"><?php echo htmlspecialchars($issue['issue_date']); ?></td>
+                                        <td class="tabular-nums text-muted"><?php echo htmlspecialchars($issue['return_date'] ?? 'Pending'); ?></td>
                                         <td>
                                             <?php if($issue['status'] === 'Returned'): ?>
-                                                <span class="badge bg-secondary-subtle text-secondary px-3 py-1 rounded-pill">Returned</span>
+                                                <span class="badge bg-secondary-subtle text-secondary border px-3 py-1 rounded-pill">Returned</span>
                                             <?php else: ?>
-                                                <span class="badge bg-primary-subtle text-primary px-3 py-1 rounded-pill">Active Loan</span>
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">Active Loan</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-end pe-4">
