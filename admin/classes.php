@@ -1,4 +1,4 @@
-<!-- <?php
+<?php
 session_start();
 if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
     header("Location: ../index.php");
@@ -168,4 +168,4 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 </script>
 
-<?php include '../includes/footer.php'; ?> -->
+<?php include '../includes/footer.php'; ?>
