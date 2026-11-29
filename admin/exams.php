@@ -1,4 +1,4 @@
-<!-- <?php
+<?php
 session_start();
 if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
     header("Location: ../index.php");
@@ -100,4 +100,4 @@ include '../includes/sidebar.php';
     </div>
 </div>
 
-<?php include '../includes/footer.php'; ?> -->
+<?php include '../includes/footer.php'; ?>
