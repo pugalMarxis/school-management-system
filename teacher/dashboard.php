@@ -1,4 +1,4 @@
-<?php
+<!-- <?php
 session_start();
 if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'teacher') {
     header("Location: ../index.php");
@@ -52,8 +52,8 @@ include '../includes/sidebar.php';
         <p class="page-header-subtitle">
             <?php if ($teacher): ?>
                 Employee ID: <span class="font-monospace fw-semibold text-primary"><?php echo htmlspecialchars($teacher['employee_id']); ?></span>
-                <?php if (!empty($teacher['specialization'])): ?>
-                    &bull; Specialization: <strong><?php echo htmlspecialchars($teacher['specialization']); ?></strong>
+                <?php if (!empty($teacher['subject_specialization'])): ?>
+                    &bull; Specialization: <strong><?php echo htmlspecialchars($teacher['subject_specialization']); ?></strong>
                 <?php endif; ?>
             <?php else: ?>
                 Faculty Workspace &amp; Teaching Schedule
@@ -184,4 +184,4 @@ include '../includes/sidebar.php';
     </div>
 </div>
 
-<?php include '../includes/footer.php'; ?>
+<?php include '../includes/footer.php'; ?> -->

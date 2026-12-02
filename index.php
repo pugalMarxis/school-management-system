@@ -357,14 +357,14 @@ if (isset($_SESSION['user_id'])) {
                         <div class="mb-3">
                             <label class="form-label text-secondary small fw-bold ms-2 mb-1">Username or Email</label>
                             <div class="pill-input-group">
-                                <input type="text" name="username" class="form-control" placeholder="Username or Email" required autofocus>
+                                <input type="text" name="username" id="usernameInput" class="form-control" placeholder="Username or Email" required autofocus>
                                 <span class="pill-icon-medallion">
                                     <i class="fa-solid fa-user"></i>
                                 </span>
                             </div>
                         </div>
 
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label class="form-label text-secondary small fw-bold ms-2 mb-1">Password</label>
                             <div class="pill-input-group">
                                 <input type="password" name="password" id="passwordInput" class="form-control" placeholder="Password" required>
@@ -373,6 +373,25 @@ if (isset($_SESSION['user_id'])) {
                                 </span>
                                 <button type="button" class="password-toggle" id="togglePasswordBtn" aria-label="Toggle password visibility">
                                     <i class="fa-regular fa-eye" id="togglePasswordIcon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Demo Credentials Quick Fill -->
+                        <div class="demo-credentials-box p-2.5 px-3 rounded-4 border bg-light mb-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold text-dark" style="font-size: 0.78rem;"><i class="fa-solid fa-key text-primary me-1"></i> Quick Demo Access</span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2" style="font-size: 0.68rem;">Click to Autofill</span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary flex-fill rounded-pill fw-semibold py-1 demo-btn" data-user="admin" data-pass="admin123" style="font-size: 0.78rem;">
+                                    <i class="fa-solid fa-user-shield me-1"></i> Admin
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success flex-fill rounded-pill fw-semibold py-1 demo-btn" data-user="teacher" data-pass="teacher123" style="font-size: 0.78rem;">
+                                    <i class="fa-solid fa-chalkboard-user me-1"></i> Teacher
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-info flex-fill rounded-pill fw-semibold py-1 demo-btn" data-user="student" data-pass="student123" style="font-size: 0.78rem;">
+                                    <i class="fa-solid fa-user-graduate me-1"></i> Student
                                 </button>
                             </div>
                         </div>
@@ -411,6 +430,14 @@ if (isset($_SESSION['user_id'])) {
         document.getElementById('loginForm').addEventListener('submit', function () {
             document.getElementById('loginBtnLabel').classList.add('d-none');
             document.getElementById('loginBtnSpinner').classList.remove('d-none');
+        });
+
+        document.querySelectorAll('.demo-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.getElementById('usernameInput').value = this.dataset.user;
+                document.getElementById('passwordInput').value = this.dataset.pass;
+                document.getElementById('passwordInput').focus();
+            });
         });
     </script>
 </body>

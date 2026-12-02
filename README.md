@@ -30,3 +30,22 @@ EduManage is a lightweight, modular School Management System designed to streaml
    ```bash
    git clone [https://github.com/pugalMarxis/school-management-system.git](https://github.com/pugalMarxis/school-management-system.git)
    cd pugalMarxis
+   ```
+
+2. **Import Database Schema:**
+   Import `database/schema.sql` into MySQL / MariaDB via phpMyAdmin or the MySQL CLI:
+   ```bash
+   mysql -u root -p school_management_db < database/schema.sql
+   ```
+
+---
+
+## 🔑 Default Login Credentials
+
+| Role | Username / Email | Password | Access Level |
+|---|---|---|---|
+| **Administrator** | `admin` / `admin@school.com` | `admin123` | Full system control |
+| **Teacher** | `teacher` / `teacher@school.com` | `teacher123` | Classes, Timetable, Exams & Grades |
+| **Student** | `student` / `student@school.com` | `student123` | Personal Attendance, Grades & Fees |
+
+> *Note: Users can sign in using either their username or email address.*

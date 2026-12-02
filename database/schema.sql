@@ -24,9 +24,11 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Insert Default Master Admin Account (Password is: admin123)
+-- Insert Default Master Accounts (Passwords: admin123, teacher123, student123)
 INSERT INTO `users` (`username`, `password`, `email`, `role`) VALUES
-('admin', '$2y$10$T8Z.xXj.2J.CqR1/3U.A9uG/X7E4I7x/B2hVw5xJ.3h1C3wJ.U/O6', 'admin@edumanage.com', 'admin');
+('admin', '$2y$12$mXYrDkCX6bATL.ePF/VRFuCJE.fC0GvjKNDTi.2wZiCSk4yMC/CIq', 'admin@school.com', 'admin'),
+('teacher', '$2y$12$/si727gzjLEZCsGPVk8ruOXhs6zsBueEdfqBMt7ebfpmS0haf0haK', 'teacher@school.com', 'teacher'),
+('student', '$2y$12$oS.v6oFbc1mwN7Dtkizs3O.Hzm0T1/x60/DpIXnvYaI03lWuS7eT6', 'student@school.com', 'student');
 
 -- --------------------------------------------------------
 -- Table structure for `classes` (Academic Structure)
