@@ -1,119 +1,235 @@
 <?php
-session_start();
-if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-    header("Location: ../index.php");
+require_once '../includes/auth.php';
+require_once '../config/Database.php';
+
+$database = new Database();
+$db = $database->getConnection();
+require_role('admin', $db);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: students.php');
     exit();
 }
 
-require_once '../config/Database.php';
-$database = new Database();
-$db = $database->getConnection();
+verify_csrf_or_redirect('students.php');
+$action = $_GET['action'] ?? '';
 
-$action = filter_input(INPUT_GET, 'action', FILTER_SANITIZE_SPECIAL_CHARS);
+if ($action === 'create') {
+    $admission_no   = trim((string)($_POST['admission_no'] ?? ''));
+    $name           = trim((string)($_POST['name'] ?? ''));
+    $dob            = trim((string)($_POST['dob'] ?? ''));
+    $parent_contact = trim((string)($_POST['parent_contact'] ?? ''));
+    $address        = trim((string)($_POST['address'] ?? ''));
+    $class_id       = !empty($_POST['class_id']) ? (int)$_POST['class_id'] : null;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // ----------------------------------------------------
-    // ACTION ROUTE: CREATE / ENROLL STUDENT
-    // ----------------------------------------------------
-    if ($action === 'create') {
-        $admission_no = trim(filter_input(INPUT_POST, 'admission_no', FILTER_SANITIZE_SPECIAL_CHARS));
-        $name         = trim(filter_input(INPUT_POST, 'name', FILTER_SANITIZE_SPECIAL_CHARS));
-        $dob          = $_POST['dob'];
-        $phone        = trim(filter_input(INPUT_POST, 'phone', FILTER_SANITIZE_SPECIAL_CHARS));
-        $class_id     = !empty($_POST['class_id']) ? intval($_POST['class_id']) : null;
-        
-        $username     = trim(filter_input(INPUT_POST, 'username', FILTER_SANITIZE_SPECIAL_CHARS));
-        $email        = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
-        $password     = password_hash(trim($_POST['password']), PASSWORD_BCRYPT);
+    $username       = trim((string)($_POST['username'] ?? ''));
+    $email          = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $rawPassword    = trim((string)($_POST['password'] ?? ''));
 
-        if(!$email || empty($username) || empty($admission_no) || empty($name)) {
-            $_SESSION['status_msg'] = "Structural validation parameters mismatched. Try processing again.";
-            header("Location: students.php");
+    if ($admission_no === '' || $name === '' || $dob === '' || $username === '' || !$email || strlen($rawPassword) < 6) {
+        set_flash('danger', 'Please complete all required fields with a valid email and a password of at least 6 characters.');
+        header('Location: students.php');
+        exit();
+    }
+
+    try {
+        // Explicit duplicate checks for clear feedback
+        $dupCheck = $db->prepare('SELECT id FROM students WHERE admission_no = :adm LIMIT 1');
+        $dupCheck->execute([':adm' => $admission_no]);
+        if ($dupCheck->fetch()) {
+            set_flash('danger', 'A student with that Admission Number already exists.');
+            header('Location: students.php');
             exit();
         }
 
-        try {
-            // Begin transactional loop sequence
-            $db->beginTransaction();
+        $userDup = $db->prepare('SELECT id FROM users WHERE username = :u OR email = :e LIMIT 1');
+        $userDup->execute([':u' => $username, ':e' => $email]);
+        if ($userDup->fetch()) {
+            set_flash('danger', 'That username or email address is already in use.');
+            header('Location: students.php');
+            exit();
+        }
 
-            // 1. Establish structural tracking user account mapping profile
-            $userStmt = $db->prepare("INSERT INTO users (username, password, email, role) VALUES (:username, :password, :email, 'student')");
-            $userStmt->execute([
-                ':username' => $username,
-                ':password' => $password,
-                ':email'    => $email
-            ]);
-            $newUserId = $db->lastInsertId();
+        $db->beginTransaction();
 
-            // 2. Map structural link profile directly to student context card index
-            $stuStmt = $db->prepare("INSERT INTO students (user_id, admission_no, name, dob, phone, class_id) VALUES (:user_id, :admission_no, :name, :dob, :phone, :class_id)");
-            $stuStmt->execute([
-                ':user_id'      => $newUserId,
-                ':admission_no' => $admission_no,
-                ':name'         => $name,
-                ':dob'          => $dob,
-                ':phone'        => $phone,
-                ':class_id'     => $class_id
-            ]);
+        $userStmt = $db->prepare("INSERT INTO users (username, password, email, role, status) VALUES (:username, :password, :email, 'student', 'active')");
+        $userStmt->execute([
+            ':username' => $username,
+            ':password' => password_hash($rawPassword, PASSWORD_BCRYPT),
+            ':email'    => $email,
+        ]);
+        $newUserId = (int)$db->lastInsertId();
 
-            $db->commit();
-            $_SESSION['status_msg'] = "Student entry and credential keys synchronized successfully.";
-        } catch (PDOException $e) {
+        $stuStmt = $db->prepare('INSERT INTO students (user_id, admission_no, name, dob, parent_contact, address, class_id)
+                                 VALUES (:user_id, :admission_no, :name, :dob, :parent_contact, :address, :class_id)');
+        $stuStmt->execute([
+            ':user_id'        => $newUserId,
+            ':admission_no'   => $admission_no,
+            ':name'           => $name,
+            ':dob'            => $dob,
+            ':parent_contact' => $parent_contact !== '' ? $parent_contact : null,
+            ':address'        => $address !== '' ? $address : null,
+            ':class_id'       => $class_id,
+        ]);
+
+        $db->commit();
+        set_flash('success', "Student '{$name}' enrolled and login account created successfully.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
             $db->rollBack();
-            error_log("Student registration structural error trace: " . $e->getMessage());
-            $_SESSION['status_msg'] = "Error writing entry to disk repository system maps.";
         }
-        header("Location: students.php");
-        exit();
+        error_log('Student creation failed: ' . $e->getMessage());
+        set_flash('danger', 'Failed to enroll student. Please verify the details and try again.');
     }
-
-    // ----------------------------------------------------
-    // ACTION ROUTE: UPDATE TARGET STUDENT METADATA
-    // ----------------------------------------------------
-    if ($action === 'update') {
-        $student_id = intval($_POST['student_id']);
-        $name       = trim(filter_input(INPUT_POST, 'name', FILTER_SANITIZE_SPECIAL_CHARS));
-        $dob        = $_POST['dob'];
-        $phone      = trim(filter_input(INPUT_POST, 'phone', FILTER_SANITIZE_SPECIAL_CHARS));
-        $class_id   = !empty($_POST['class_id']) ? intval($_POST['class_id']) : null;
-
-        try {
-            $updateStmt = $db->prepare("UPDATE students SET name = :name, dob = :dob, phone = :phone, class_id = :class_id WHERE id = :id");
-            $updateStmt->execute([
-                ':name'     => $name,
-                ':dob'      => $dob,
-                ':phone'    => $phone,
-                ':class_id' => $class_id,
-                ':id'       => $student_id
-            ]);
-            $_SESSION['status_msg'] = "Student record structural configurations customized successfully.";
-        } catch (PDOException $e) {
-            error_log("Modification layer processing failure stack: " . $e->getMessage());
-            $_SESSION['status_msg'] = "Failed to update record parameters.";
-        }
-        header("Location: students.php");
-        exit();
-    }
-}
-
-// ----------------------------------------------------
-// ACTION ROUTE: REMOVE / PURGE TARGET STUDENT RECORD
-// ----------------------------------------------------
-if ($action === 'delete') {
-    $student_id = intval($_GET['id'] ?? 0);
-    $user_id    = intval($_GET['user_id'] ?? 0);
-
-    if($user_id > 0) {
-        try {
-            // Cascade bindings automatically clear students tracking table link metrics index mapping records
-            $delStmt = $db->prepare("DELETE FROM users WHERE id = :id");
-            $delStmt->execute([':id' => $user_id]);
-            $_SESSION['status_msg'] = "Target student account cleanly deleted from storage system cluster maps.";
-        } catch(PDOException $e) {
-            error_log("Purge workflow failure sequence execution stack: " . $e->getMessage());
-            $_SESSION['status_msg'] = "System architecture trace failure executing record extraction commands.";
-        }
-    }
-    header("Location: students.php");
+    header('Location: students.php');
     exit();
 }
+
+if ($action === 'update') {
+    $student_id     = (int)($_POST['student_id'] ?? 0);
+    $admission_no   = trim((string)($_POST['admission_no'] ?? ''));
+    $name           = trim((string)($_POST['name'] ?? ''));
+    $dob            = trim((string)($_POST['dob'] ?? ''));
+    $parent_contact = trim((string)($_POST['parent_contact'] ?? ''));
+    $address        = trim((string)($_POST['address'] ?? ''));
+    $class_id       = !empty($_POST['class_id']) ? (int)$_POST['class_id'] : null;
+    $email          = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $account_status = ($_POST['account_status'] ?? 'active') === 'inactive' ? 'inactive' : 'active';
+    $new_password   = trim((string)($_POST['new_password'] ?? ''));
+
+    if ($student_id <= 0 || $admission_no === '' || $name === '' || $dob === '' || !$email) {
+        set_flash('danger', 'Please provide valid student profile and email details.');
+        header('Location: students.php');
+        exit();
+    }
+
+    if ($new_password !== '' && strlen($new_password) < 6) {
+        set_flash('danger', 'New password must be at least 6 characters.');
+        header('Location: students.php');
+        exit();
+    }
+
+    try {
+        $existingStmt = $db->prepare('SELECT id, user_id FROM students WHERE id = :id LIMIT 1');
+        $existingStmt->execute([':id' => $student_id]);
+        $studentRow = $existingStmt->fetch();
+
+        if (!$studentRow) {
+            set_flash('danger', 'Student record not found.');
+            header('Location: students.php');
+            exit();
+        }
+
+        // Check duplicate admission_no on other students
+        $admCheck = $db->prepare('SELECT id FROM students WHERE admission_no = :adm AND id != :id LIMIT 1');
+        $admCheck->execute([':adm' => $admission_no, ':id' => $student_id]);
+        if ($admCheck->fetch()) {
+            set_flash('danger', 'Another student already uses that Admission Number.');
+            header('Location: students.php');
+            exit();
+        }
+
+        $linkedUserId = (int)($studentRow['user_id'] ?? 0);
+        if ($linkedUserId > 0) {
+            $emailCheck = $db->prepare('SELECT id FROM users WHERE email = :email AND id != :uid LIMIT 1');
+            $emailCheck->execute([':email' => $email, ':uid' => $linkedUserId]);
+            if ($emailCheck->fetch()) {
+                set_flash('danger', 'That email address is already used by another account.');
+                header('Location: students.php');
+                exit();
+            }
+        }
+
+        $db->beginTransaction();
+
+        $updateStmt = $db->prepare('UPDATE students
+                                    SET admission_no = :admission_no, name = :name, dob = :dob,
+                                        parent_contact = :parent_contact, address = :address, class_id = :class_id
+                                    WHERE id = :id');
+        $updateStmt->execute([
+            ':admission_no'   => $admission_no,
+            ':name'           => $name,
+            ':dob'            => $dob,
+            ':parent_contact' => $parent_contact !== '' ? $parent_contact : null,
+            ':address'        => $address !== '' ? $address : null,
+            ':class_id'       => $class_id,
+            ':id'             => $student_id,
+        ]);
+
+        if ($linkedUserId > 0) {
+            if ($new_password !== '') {
+                $userUp = $db->prepare('UPDATE users SET email = :email, status = :status, password = :pwd WHERE id = :uid');
+                $userUp->execute([
+                    ':email'  => $email,
+                    ':status' => $account_status,
+                    ':pwd'    => password_hash($new_password, PASSWORD_BCRYPT),
+                    ':uid'    => $linkedUserId,
+                ]);
+            } else {
+                $userUp = $db->prepare('UPDATE users SET email = :email, status = :status WHERE id = :uid');
+                $userUp->execute([
+                    ':email'  => $email,
+                    ':status' => $account_status,
+                    ':uid'    => $linkedUserId,
+                ]);
+            }
+        }
+
+        $db->commit();
+        set_flash('success', "Student '{$name}' updated successfully.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Student update failed: ' . $e->getMessage());
+        set_flash('danger', 'Failed to update student profile.');
+    }
+    header('Location: students.php');
+    exit();
+}
+
+if ($action === 'delete') {
+    $student_id = (int)($_POST['student_id'] ?? 0);
+    if ($student_id <= 0) {
+        set_flash('danger', 'Invalid student specified.');
+        header('Location: students.php');
+        exit();
+    }
+
+    try {
+        $db->beginTransaction();
+        $stmt = $db->prepare('SELECT user_id, name FROM students WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $student_id]);
+        $student = $stmt->fetch();
+
+        if (!$student) {
+            $db->rollBack();
+            set_flash('danger', 'Student record not found.');
+            header('Location: students.php');
+            exit();
+        }
+
+        if (!empty($student['user_id'])) {
+            // Deleting the user cascades to the student profile safely
+            $delUser = $db->prepare("DELETE FROM users WHERE id = :uid AND role = 'student'");
+            $delUser->execute([':uid' => (int)$student['user_id']]);
+        } else {
+            $delStu = $db->prepare('DELETE FROM students WHERE id = :id');
+            $delStu->execute([':id' => $student_id]);
+        }
+
+        $db->commit();
+        set_flash('success', "Student '{$student['name']}' and associated account removed.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Student delete failed: ' . $e->getMessage());
+        set_flash('danger', 'Unable to delete student record.');
+    }
+    header('Location: students.php');
+    exit();
+}
+
+header('Location: students.php');
+exit();

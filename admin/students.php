@@ -1,28 +1,25 @@
 <?php
-session_start();
-if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-    header("Location: ../index.php");
-    exit();
-}
-
+require_once '../includes/auth.php';
 require_once '../config/Database.php';
+
 $database = new Database();
 $db = $database->getConnection();
+require_role('admin', $db);
 
-// Fetch students with their class details
 try {
-   // AFTER (Line 12)
-$query = "SELECT s.*, c.class_name, c.section, u.email, u.username 
-          FROM students s 
-          LEFT JOIN users u ON s.user_id = u.id 
-          LEFT JOIN classes c ON s.class_id = c.id 
-          ORDER BY s.id DESC";
+    $query = "SELECT s.*, c.class_name, c.section, u.email, u.username, u.status AS account_status
+              FROM students s
+              LEFT JOIN users u ON s.user_id = u.id
+              LEFT JOIN classes c ON s.class_id = c.id
+              ORDER BY s.id DESC";
     $students = $db->query($query)->fetchAll();
 
-    // Fetch classes for dropdown selectors
-    $classes = $db->query("SELECT * FROM classes ORDER BY class_name ASC")->fetchAll();
+    $classes = $db->query("SELECT * FROM classes ORDER BY class_name ASC, section ASC")->fetchAll();
 } catch (PDOException $e) {
-    die("Data fetch failure: " . $e->getMessage());
+    error_log('Student directory fetch error: ' . $e->getMessage());
+    $students = [];
+    $classes = [];
+    set_flash('danger', 'Unable to load student records right now.');
 }
 
 include '../includes/header.php';
@@ -39,35 +36,37 @@ include '../includes/sidebar.php';
     </button>
 </div>
 
+<?php render_flash(); ?>
+
 <div class="card filter-bar-card mb-4">
     <div class="card-body p-3">
         <div class="row g-3 align-items-center">
-            <div class="col-md-8">
+            <div class="col-md-6">
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 12px 0 0 12px; border-color: var(--ed-border);"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" id="studentSearch" class="form-control border-start-0" style="border-radius: 0 12px 12px 0;" placeholder="Search by name, admission number, or email...">
+                    <input type="text" id="studentSearch" class="form-control border-start-0" style="border-radius: 0 12px 12px 0;" placeholder="Search by name, admission number, username, or email...">
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <select id="classFilter" class="form-select">
                     <option value="">All Classes</option>
-                    <?php foreach($classes as $class): ?>
-                        <option value="<?php echo htmlspecialchars($class['class_name'] . ' - ' . $class['section']); ?>">
-                            <?php echo htmlspecialchars($class['class_name'] . ' (' . $class['section'] . ')'); ?>
+                    <?php foreach ($classes as $class): ?>
+                        <option value="<?php echo e($class['class_name'] . ' - ' . $class['section']); ?>">
+                            <?php echo e($class['class_name'] . ' (' . $class['section'] . ')'); ?>
                         </option>
-                    <?php endforeach; ?> 
-                 </select>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select id="statusFilter" class="form-select">
+                    <option value="">All Account Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
             </div>
         </div>
     </div>
 </div>
-
-<?php if(isset($_SESSION['status_msg'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="fa-solid fa-circle-check me-2"></i><?php echo $_SESSION['status_msg']; unset($_SESSION['status_msg']); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
 
 <div class="card text-dark bg-white">
     <div class="card-body p-0">
@@ -78,42 +77,72 @@ include '../includes/sidebar.php';
                         <th class="ps-4">Admission No</th>
                         <th>Full Name</th>
                         <th>Assigned Class</th>
-                        <th>Contact Number</th>
-                        <th>System Account</th>
+                        <th>Parent Contact</th>
+                        <th>Portal Account</th>
+                        <th>Status</th>
                         <th class="text-end pe-4">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if(empty($students)): ?>
-                        <tr><td colspan="6" class="text-center py-5 text-muted"><i class="fa-solid fa-user-graduate fa-2x mb-2 opacity-25 d-block"></i>No student accounts found.</td></tr>
+                    <?php if (empty($students)): ?>
+                        <tr><td colspan="7" class="text-center py-5 text-muted"><i class="fa-solid fa-user-graduate fa-2x mb-2 opacity-25 d-block"></i>No student accounts found.</td></tr>
                     <?php else: ?>
-                        <?php foreach($students as $row): ?>
+                        <?php foreach ($students as $row): ?>
+                            <?php $accStatus = $row['account_status'] ?? 'active'; ?>
                             <tr>
-                                <td class="ps-4 fw-bold font-monospace text-primary"><?php echo htmlspecialchars($row['admission_no']); ?></td>
-                                <td class="fw-semibold"><?php echo htmlspecialchars($row['name']); ?></td>
+                                <td class="ps-4 fw-bold font-monospace text-primary"><?php echo e($row['admission_no']); ?></td>
+                                <td>
+                                    <div class="fw-semibold"><?php echo e($row['name']); ?></div>
+                                    <small class="text-muted"><?php echo e($row['email'] ?? 'No email'); ?></small>
+                                </td>
                                 <td>
                                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill">
-                                        <?php echo $row['class_name'] ? htmlspecialchars($row['class_name'] . ' - ' . $row['section']) : 'Unassigned'; ?>
+                                        <?php echo $row['class_name'] ? e($row['class_name'] . ' - ' . $row['section']) : 'Unassigned'; ?>
                                     </span>
                                 </td>
-                                <td class="tabular-nums text-muted"><?php echo htmlspecialchars($row['phone'] ?? 'N/A'); ?></td>
-                                <td><span class="badge bg-light text-secondary border rounded-pill px-2 py-1"><?php echo htmlspecialchars($row['username']); ?></span></td>
-                                <td class="text-end pe-4">
-                                    <button class="btn btn-sm btn-light border edit-student-btn" 
-                                            data-id="<?php echo $row['id']; ?>"
-                                            data-name="<?php echo htmlspecialchars($row['name']); ?>"
-                                            data-dob="<?php echo $row['dob']; ?>"
-                                            data-phone="<?php echo htmlspecialchars($row['phone']); ?>"
-                                            data-class="<?php echo $row['class_id']; ?>"
+                                <td class="tabular-nums text-muted"><?php echo e($row['parent_contact'] ?: 'N/A'); ?></td>
+                                <td><span class="badge bg-light text-secondary border rounded-pill px-2 py-1"><?php echo e($row['username'] ?: 'Unlinked'); ?></span></td>
+                                <td>
+                                    <?php if ($accStatus === 'active'): ?>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Active</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1">Inactive</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end pe-4 text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-light border view-student-btn"
+                                            data-admission="<?php echo e($row['admission_no']); ?>"
+                                            data-name="<?php echo e($row['name']); ?>"
+                                            data-class="<?php echo e($row['class_name'] ? $row['class_name'] . ' (' . $row['section'] . ')' : 'Unassigned'); ?>"
+                                            data-dob="<?php echo e($row['dob'] ?: 'N/A'); ?>"
+                                            data-contact="<?php echo e($row['parent_contact'] ?: 'N/A'); ?>"
+                                            data-address="<?php echo e($row['address'] ?: 'N/A'); ?>"
+                                            data-username="<?php echo e($row['username'] ?: 'Unlinked'); ?>"
+                                            data-email="<?php echo e($row['email'] ?: 'N/A'); ?>"
+                                            data-status="<?php echo e(ucfirst($accStatus)); ?>"
+                                            title="View Profile">
+                                        <i class="fa-solid fa-eye text-info"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light border edit-student-btn ms-1"
+                                            data-id="<?php echo (int)$row['id']; ?>"
+                                            data-admission="<?php echo e($row['admission_no']); ?>"
+                                            data-name="<?php echo e($row['name']); ?>"
+                                            data-dob="<?php echo e($row['dob']); ?>"
+                                            data-contact="<?php echo e($row['parent_contact']); ?>"
+                                            data-address="<?php echo e($row['address']); ?>"
+                                            data-class="<?php echo e($row['class_id']); ?>"
+                                            data-email="<?php echo e($row['email']); ?>"
+                                            data-status="<?php echo e($accStatus); ?>"
                                             title="Edit Student">
                                         <i class="fa-solid fa-pen-to-square text-primary"></i>
                                     </button>
-                                    <a href="student_process.php?action=delete&id=<?php echo $row['id']; ?>&user_id=<?php echo $row['user_id']; ?>" 
-                                       class="btn btn-sm btn-light border ms-1" 
-                                       title="Delete Student"
-                                       onclick="return confirm('Permanently remove this student registry profile? This destroys matching user credentials.');">
-                                        <i class="fa-solid fa-trash text-danger"></i>
-                                    </a>
+                                    <form action="student_process.php?action=delete" method="POST" class="d-inline" onsubmit="return confirm('Permanently remove this student and their linked login account?');">
+                                        <?php echo csrf_field(); ?>
+                                        <input type="hidden" name="student_id" value="<?php echo (int)$row['id']; ?>">
+                                        <button type="submit" class="btn btn-sm btn-light border ms-1" title="Delete Student">
+                                            <i class="fa-solid fa-trash text-danger"></i>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -124,17 +153,19 @@ include '../includes/sidebar.php';
     </div>
 </div>
 
+<!-- Modal: Add Student -->
 <div class="modal fade" id="addStudentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form action="student_process.php?action=create" method="POST" class="modal-content border-0 shadow">
+            <?php echo csrf_field(); ?>
             <div class="modal-header bg-dark text-white">
                 <h5 class="modal-title fw-bold"><i class="fa-solid fa-user-plus me-2"></i>Enroll Student</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="mb-3">
-                    <label class="form-label fw-medium">Admission System ID</label>
-                    <input type="text" name="admission_no" class="form-control" placeholder="e.g. STU-2026-001" required>
+                    <label class="form-label fw-medium">Admission Number</label>
+                    <input type="text" name="admission_no" class="form-control" placeholder="e.g. ADM-2026-010" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Full Legal Name</label>
@@ -149,17 +180,21 @@ include '../includes/sidebar.php';
                         <label class="form-label fw-medium">Assigned Class</label>
                         <select name="class_id" class="form-select">
                             <option value="">Select Class Group</option>
-                            <?php foreach($classes as $class): ?>
-                                <option value="<?php echo $class['id']; ?>">
-                                    <?php echo htmlspecialchars($class['class_name'] . ' (' . $class['section'] . ')'); ?>
+                            <?php foreach ($classes as $class): ?>
+                                <option value="<?php echo (int)$class['id']; ?>">
+                                    <?php echo e($class['class_name'] . ' (' . $class['section'] . ')'); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-medium">Primary Contact Number</label>
-                    <input type="tel" name="phone" class="form-control" placeholder="Contact number">
+                    <label class="form-label fw-medium">Parent / Guardian Contact</label>
+                    <input type="tel" name="parent_contact" class="form-control" placeholder="Contact number">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Residential Address</label>
+                    <textarea name="address" class="form-control" rows="2" placeholder="Street, city, postal code"></textarea>
                 </div>
                 <hr class="my-4">
                 <h6 class="fw-bold text-secondary mb-3">System Access Credentials</h6>
@@ -173,26 +208,73 @@ include '../includes/sidebar.php';
                 </div>
                 <div class="mb-1">
                     <label class="form-label fw-medium">Password</label>
-                    <input type="password" name="password" class="form-control" placeholder="Min 6 characters" required>
+                    <input type="password" name="password" class="form-control" minlength="6" placeholder="Min 6 characters" required>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary px-4">Save Entry</button>
+                <button type="submit" class="btn btn-primary px-4">Enroll Student</button>
             </div>
         </form>
     </div>
 </div>
 
-<div class="modal fade" id="editStudentModal" tabindex="-1" aria-hidden="true">
+<!-- Modal: View Student -->
+<div class="modal fade" id="viewStudentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="student_process.php?action=update" method="POST" class="modal-content border-0 shadow">
-            <input type="hidden" name="student_id" id="edit_student_id">
+        <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title fw-bold">Modify Student Metadata</h5>
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-id-card me-2"></i>Student Profile</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3 pb-3 border-bottom">
+                    <div>
+                        <h5 class="fw-bold mb-1" id="view_name"></h5>
+                        <span class="badge bg-primary-subtle text-primary font-monospace" id="view_admission"></span>
+                    </div>
+                    <span class="badge bg-light text-dark border" id="view_status"></span>
+                </div>
+                <div class="row g-3 small">
+                    <div class="col-6"><span class="text-muted d-block">Class</span><strong id="view_class"></strong></div>
+                    <div class="col-6"><span class="text-muted d-block">Date of Birth</span><strong id="view_dob"></strong></div>
+                    <div class="col-6"><span class="text-muted d-block">Parent Contact</span><strong id="view_contact"></strong></div>
+                    <div class="col-6"><span class="text-muted d-block">Portal Username</span><strong id="view_username"></strong></div>
+                    <div class="col-12"><span class="text-muted d-block">Email</span><strong id="view_email"></strong></div>
+                    <div class="col-12"><span class="text-muted d-block">Address</span><strong id="view_address"></strong></div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit Student -->
+<div class="modal fade" id="editStudentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="student_process.php?action=update" method="POST" class="modal-content border-0 shadow">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="student_id" id="edit_student_id">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Update Student Profile</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-medium">Admission Number</label>
+                        <input type="text" name="admission_no" id="edit_admission_no" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-medium">Account Status</label>
+                        <select name="account_status" id="edit_status" class="form-select">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Full Legal Name</label>
                     <input type="text" name="name" id="edit_name" class="form-control" required>
@@ -206,20 +288,32 @@ include '../includes/sidebar.php';
                         <label class="form-label fw-medium">Assigned Class</label>
                         <select name="class_id" id="edit_class_id" class="form-select">
                             <option value="">Select Class Group</option>
-                            <?php foreach($classes as $class): ?>
-                                <option value="<?php echo $class['id']; ?>"><?php echo htmlspecialchars($class['class_name'] . ' (' . $class['section'] . ')'); ?></option>
+                            <?php foreach ($classes as $class): ?>
+                                <option value="<?php echo (int)$class['id']; ?>"><?php echo e($class['class_name'] . ' (' . $class['section'] . ')'); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-medium">Primary Contact Number</label>
-                    <input type="tel" name="phone" id="edit_phone" class="form-control">
+                    <label class="form-label fw-medium">Parent Contact</label>
+                    <input type="tel" name="parent_contact" id="edit_contact" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Address</label>
+                    <textarea name="address" id="edit_address" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Account Email</label>
+                    <input type="email" name="email" id="edit_email" class="form-control" required>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label fw-medium">Reset Password <small class="text-muted">(leave blank to keep current)</small></label>
+                    <input type="password" name="new_password" class="form-control" minlength="6" placeholder="Optional new password">
                 </div>
             </div>
             <div class="modal-footer bg-light border-top-0">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel Changes</button>
-                <button type="submit" class="btn btn-primary px-4">Commit Modification</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary px-4">Save Changes</button>
             </div>
         </form>
     </div>
@@ -227,39 +321,60 @@ include '../includes/sidebar.php';
 
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    // Dynamic Table Filtering Search System
     const searchField = document.getElementById('studentSearch');
     const classField = document.getElementById('classFilter');
+    const statusField = document.getElementById('statusFilter');
     const tableRows = document.querySelectorAll('#studentTable tbody tr');
 
     function executeFilter() {
         const queryText = searchField.value.toLowerCase();
         const selectedClass = classField.value.toLowerCase();
+        const selectedStatus = statusField.value.toLowerCase();
 
         tableRows.forEach(row => {
-            if(row.cells.length < 2) return; // Skip empty states
+            if (row.cells.length < 2) return;
             const matchSearch = row.innerText.toLowerCase().includes(queryText);
             const classText = row.cells[2].innerText.toLowerCase();
+            const statusText = row.cells[5].innerText.trim().toLowerCase();
             const matchClass = !selectedClass || classText.includes(selectedClass);
+            const matchStatus = !selectedStatus || statusText === selectedStatus;
 
-            row.style.display = (matchSearch && matchClass) ? '' : 'none';
+            row.style.display = (matchSearch && matchClass && matchStatus) ? '' : 'none';
         });
     }
-    
+
     searchField.addEventListener('keyup', executeFilter);
     classField.addEventListener('change', executeFilter);
+    statusField.addEventListener('change', executeFilter);
 
-    // Event Delegation: Bind Data to Edit Modal Fields Dynamically
+    document.querySelectorAll('.view-student-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('view_name').innerText = this.dataset.name;
+            document.getElementById('view_admission').innerText = this.dataset.admission;
+            document.getElementById('view_class').innerText = this.dataset.class;
+            document.getElementById('view_dob').innerText = this.dataset.dob;
+            document.getElementById('view_contact').innerText = this.dataset.contact;
+            document.getElementById('view_address').innerText = this.dataset.address;
+            document.getElementById('view_username').innerText = this.dataset.username;
+            document.getElementById('view_email').innerText = this.dataset.email;
+            document.getElementById('view_status').innerText = this.dataset.status;
+            new bootstrap.Modal(document.getElementById('viewStudentModal')).show();
+        });
+    });
+
     document.querySelectorAll('.edit-student-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             document.getElementById('edit_student_id').value = this.dataset.id;
+            document.getElementById('edit_admission_no').value = this.dataset.admission;
             document.getElementById('edit_name').value = this.dataset.name;
             document.getElementById('edit_dob').value = this.dataset.dob;
-            document.getElementById('edit_phone').value = this.dataset.phone;
+            document.getElementById('edit_contact').value = this.dataset.contact;
+            document.getElementById('edit_address').value = this.dataset.address;
             document.getElementById('edit_class_id').value = this.dataset.class;
-            
-            const editModal = new bootstrap.Modal(document.getElementById('editStudentModal'));
-            editModal.show();
+            document.getElementById('edit_email').value = this.dataset.email;
+            document.getElementById('edit_status').value = this.dataset.status;
+
+            new bootstrap.Modal(document.getElementById('editStudentModal')).show();
         });
     });
 });
