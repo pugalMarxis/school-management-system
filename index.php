@@ -1,11 +1,11 @@
 <?php
-session_start();
+require_once 'includes/auth.php';
 
 // Redirect if user is already logged in
-if (isset($_SESSION['user_id'])) {
+if (isset($_SESSION['user_id'], $_SESSION['user_role'])) {
     if ($_SESSION['user_role'] === 'admin') {
         header("Location: admin/dashboard.php");
-    } else if ($_SESSION['user_role'] === 'teacher') {
+    } elseif ($_SESSION['user_role'] === 'teacher') {
         header("Location: teacher/dashboard.php");
     } else {
         header("Location: student/dashboard.php");
@@ -340,20 +340,30 @@ if (isset($_SESSION['user_id'])) {
 
                     <!-- Session Error / Status Alert -->
                     <?php
-                    $alertMsg = $_SESSION['login_error'] ?? $_SESSION['error'] ?? $_SESSION['status_msg'] ?? null;
-                    unset($_SESSION['login_error'], $_SESSION['error'], $_SESSION['status_msg']);
+                    $alertMsg = $_SESSION['login_error'] ?? $_SESSION['error'] ?? null;
+                    $successMsg = $_SESSION['login_success'] ?? $_SESSION['status_msg'] ?? null;
+                    unset($_SESSION['login_error'], $_SESSION['error'], $_SESSION['login_success'], $_SESSION['status_msg']);
                     ?>
                     <?php if ($alertMsg): ?>
                         <div class="alert alert-danger alert-dismissible fade show border-0 rounded-4 shadow-sm py-2 px-3 mb-4" role="alert">
                             <div class="d-flex align-items-center gap-2 small fw-semibold">
                                 <i class="fa-solid fa-triangle-exclamation"></i>
-                                <div><?php echo htmlspecialchars($alertMsg); ?></div>
+                                <div><?php echo e($alertMsg); ?></div>
+                            </div>
+                            <button type="button" class="btn-close small" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    <?php elseif ($successMsg): ?>
+                        <div class="alert alert-success alert-dismissible fade show border-0 rounded-4 shadow-sm py-2 px-3 mb-4" role="alert">
+                            <div class="d-flex align-items-center gap-2 small fw-semibold">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div><?php echo e($successMsg); ?></div>
                             </div>
                             <button type="button" class="btn-close small" data-bs-dismiss="alert" aria-label="Close"></button>
                         </div>
                     <?php endif; ?>
 
                     <form action="login_process.php" method="POST" id="loginForm">
+                        <?php echo csrf_field(); ?>
                         <div class="mb-3">
                             <label class="form-label text-secondary small fw-bold ms-2 mb-1">Username or Email</label>
                             <div class="pill-input-group">

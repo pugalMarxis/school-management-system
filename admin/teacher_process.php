@@ -1,114 +1,227 @@
 <?php
-session_start();
-if(!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'admin') {
-    header("Location: ../index.php");
+require_once '../includes/auth.php';
+require_once '../config/Database.php';
+
+$database = new Database();
+$db = $database->getConnection();
+require_role('admin', $db);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: teachers.php');
     exit();
 }
 
-require_once '../config/Database.php';
-$database = new Database();
-$db = $database->getConnection();
+verify_csrf_or_redirect('teachers.php');
+$action = $_GET['action'] ?? '';
 
-$action = filter_input(INPUT_GET, 'action', FILTER_SANITIZE_SPECIAL_CHARS);
+if ($action === 'create') {
+    $employee_id            = trim((string)($_POST['employee_id'] ?? ''));
+    $name                   = trim((string)($_POST['name'] ?? ''));
+    $subject_specialization = trim((string)($_POST['subject_specialization'] ?? ''));
+    $contact                = trim((string)($_POST['contact'] ?? ''));
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // ----------------------------------------------------
-    // ACTION ROUTE: COMMIT AND ASSIGN FACULTY PROFILE CARD
-    // ----------------------------------------------------
-    if ($action === 'create') {
-        $employee_id    = trim(filter_input(INPUT_POST, 'employee_id', FILTER_SANITIZE_SPECIAL_CHARS));
-        $name           = trim(filter_input(INPUT_POST, 'name', FILTER_SANITIZE_SPECIAL_CHARS));
-        $specialization = trim(filter_input(INPUT_POST, 'specialization', FILTER_SANITIZE_SPECIAL_CHARS));
-        $phone          = trim(filter_input(INPUT_POST, 'phone', FILTER_SANITIZE_SPECIAL_CHARS));
-        
-        $username       = trim(filter_input(INPUT_POST, 'username', FILTER_SANITIZE_SPECIAL_CHARS));
-        $email          = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
-        $password       = password_hash(trim($_POST['password']), PASSWORD_BCRYPT);
+    $username    = trim((string)($_POST['username'] ?? ''));
+    $email       = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $rawPassword = trim((string)($_POST['password'] ?? ''));
 
-        if(!$email || empty($username) || empty($employee_id) || empty($name)) {
-            $_SESSION['status_msg'] = "Structural credential mismatch error event trace processing registration.";
-            header("Location: teachers.php");
+    if ($employee_id === '' || $name === '' || $username === '' || !$email || strlen($rawPassword) < 6) {
+        set_flash('danger', 'Please complete all required fields with a valid email and a password of at least 6 characters.');
+        header('Location: teachers.php');
+        exit();
+    }
+
+    try {
+        $empDup = $db->prepare('SELECT id FROM teachers WHERE employee_id = :eid LIMIT 1');
+        $empDup->execute([':eid' => $employee_id]);
+        if ($empDup->fetch()) {
+            set_flash('danger', 'A teacher with that Employee ID already exists.');
+            header('Location: teachers.php');
             exit();
         }
 
-        try {
-            $db->beginTransaction();
+        $userDup = $db->prepare('SELECT id FROM users WHERE username = :u OR email = :e LIMIT 1');
+        $userDup->execute([':u' => $username, ':e' => $email]);
+        if ($userDup->fetch()) {
+            set_flash('danger', 'That username or email address is already in use.');
+            header('Location: teachers.php');
+            exit();
+        }
 
-            // 1. Core Profile Account Node Registry
-            $userStmt = $db->prepare("INSERT INTO users (username, password, email, role) VALUES (:username, :password, :email, 'teacher')");
-            $userStmt->execute([
-                ':username' => $username,
-                ':password' => $password,
-                ':email'    => $email
-            ]);
-            $lastUserId = $db->lastInsertId();
+        $db->beginTransaction();
 
-            // 2. Structural Entity Details Index
-            $facStmt = $db->prepare("INSERT INTO teachers (user_id, employee_id, name, phone, specialization) VALUES (:user_id, :employee_id, :name, :phone, :specialization)");
-            $facStmt->execute([
-                ':user_id'        => $lastUserId,
-                ':employee_id'    => $employee_id,
-                ':name'           => $name,
-                ':phone'          => $phone,
-                ':specialization' => $specialization
-            ]);
+        $userStmt = $db->prepare("INSERT INTO users (username, password, email, role, status) VALUES (:username, :password, :email, 'teacher', 'active')");
+        $userStmt->execute([
+            ':username' => $username,
+            ':password' => password_hash($rawPassword, PASSWORD_BCRYPT),
+            ':email'    => $email,
+        ]);
+        $lastUserId = (int)$db->lastInsertId();
 
-            $db->commit();
-            $_SESSION['status_msg'] = "Faculty member operational card synchronized smoothly.";
-        } catch(PDOException $e) {
+        $facStmt = $db->prepare('INSERT INTO teachers (user_id, employee_id, name, subject_specialization, contact, email)
+                                 VALUES (:user_id, :employee_id, :name, :subject_specialization, :contact, :email)');
+        $facStmt->execute([
+            ':user_id'                => $lastUserId,
+            ':employee_id'            => $employee_id,
+            ':name'                   => $name,
+            ':subject_specialization' => $subject_specialization !== '' ? $subject_specialization : null,
+            ':contact'                => $contact !== '' ? $contact : null,
+            ':email'                  => $email,
+        ]);
+
+        $db->commit();
+        set_flash('success', "Faculty member '{$name}' created and linked to portal login.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
             $db->rollBack();
-            error_log("Faculty instantiation transaction exception path trace: " . $e->getMessage());
-            $_SESSION['status_msg'] = "Transaction error recording teacher credentials.";
         }
-        header("Location: teachers.php");
-        exit();
+        error_log('Teacher creation failed: ' . $e->getMessage());
+        set_flash('danger', 'Failed to create faculty account.');
     }
-
-    // ----------------------------------------------------
-    // ACTION ROUTE: UPDATE TARGET FACULTY METADATA VALUES
-    // ----------------------------------------------------
-    if ($action === 'update') {
-        $teacher_id     = intval($_POST['teacher_id']);
-        $name           = trim(filter_input(INPUT_POST, 'name', FILTER_SANITIZE_SPECIAL_CHARS));
-        $specialization = trim(filter_input(INPUT_POST, 'specialization', FILTER_SANITIZE_SPECIAL_CHARS));
-        $phone          = trim(filter_input(INPUT_POST, 'phone', FILTER_SANITIZE_SPECIAL_CHARS));
-
-        try {
-            $upstmt = $db->prepare("UPDATE teachers SET name = :name, specialization = :specialization, phone = :phone WHERE id = :id");
-            $upstmt->execute([
-                ':name'           => $name,
-                ':specialization' => $specialization,
-                ':phone'          => $phone,
-                ':id'             => $teacher_id
-            ]);
-            $_SESSION['status_msg'] = "Faculty configuration data modified inside index records mapping tables.";
-        } catch(PDOException $e) {
-            error_log("Faculty metadata adjustment logic stack trace trace error: " . $e->getMessage());
-            $_SESSION['status_msg'] = "Failed to update faculty configuration records matrix.";
-        }
-        header("Location: teachers.php");
-        exit();
-    }
-}
-
-// ----------------------------------------------------
-// ACTION ROUTE: PURGE TARGET FACULTY RECORD ENTRIES
-// ----------------------------------------------------
-if ($action === 'delete') {
-    $teacher_id = intval($_GET['id'] ?? 0);
-    $user_id    = intval($_GET['user_id'] ?? 0);
-
-    if($user_id > 0) {
-        try {
-            // Relational constraints safely clear entries across the tables automatically
-            $delStmt = $db->prepare("DELETE FROM users WHERE id = :id");
-            $delStmt->execute([':id' => $user_id]);
-            $_SESSION['status_msg'] = "Target faculty credential index trace completely cleared from system disks.";
-        } catch(PDOException $e) {
-            error_log("Purge configuration logic failed to finish processing command task chain: " . $e->getMessage());
-            $_SESSION['status_msg'] = "Critical database protection tracking constraint error event execution failure.";
-        }
-    }
-    header("Location: teachers.php");
+    header('Location: teachers.php');
     exit();
 }
+
+if ($action === 'update') {
+    $teacher_id             = (int)($_POST['teacher_id'] ?? 0);
+    $employee_id            = trim((string)($_POST['employee_id'] ?? ''));
+    $name                   = trim((string)($_POST['name'] ?? ''));
+    $subject_specialization = trim((string)($_POST['subject_specialization'] ?? ''));
+    $contact                = trim((string)($_POST['contact'] ?? ''));
+    $email                  = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $account_status         = ($_POST['account_status'] ?? 'active') === 'inactive' ? 'inactive' : 'active';
+    $new_password           = trim((string)($_POST['new_password'] ?? ''));
+
+    if ($teacher_id <= 0 || $employee_id === '' || $name === '' || !$email) {
+        set_flash('danger', 'Please provide valid teacher details and email address.');
+        header('Location: teachers.php');
+        exit();
+    }
+
+    if ($new_password !== '' && strlen($new_password) < 6) {
+        set_flash('danger', 'New password must be at least 6 characters.');
+        header('Location: teachers.php');
+        exit();
+    }
+
+    try {
+        $existingStmt = $db->prepare('SELECT id, user_id FROM teachers WHERE id = :id LIMIT 1');
+        $existingStmt->execute([':id' => $teacher_id]);
+        $teacherRow = $existingStmt->fetch();
+
+        if (!$teacherRow) {
+            set_flash('danger', 'Faculty record not found.');
+            header('Location: teachers.php');
+            exit();
+        }
+
+        $empDup = $db->prepare('SELECT id FROM teachers WHERE employee_id = :eid AND id != :id LIMIT 1');
+        $empDup->execute([':eid' => $employee_id, ':id' => $teacher_id]);
+        if ($empDup->fetch()) {
+            set_flash('danger', 'Another faculty member already uses that Employee ID.');
+            header('Location: teachers.php');
+            exit();
+        }
+
+        $linkedUserId = (int)($teacherRow['user_id'] ?? 0);
+        if ($linkedUserId > 0) {
+            $emailDup = $db->prepare('SELECT id FROM users WHERE email = :email AND id != :uid LIMIT 1');
+            $emailDup->execute([':email' => $email, ':uid' => $linkedUserId]);
+            if ($emailDup->fetch()) {
+                set_flash('danger', 'That email address is already used by another account.');
+                header('Location: teachers.php');
+                exit();
+            }
+        }
+
+        $db->beginTransaction();
+
+        $upstmt = $db->prepare('UPDATE teachers
+                                SET employee_id = :employee_id, name = :name,
+                                    subject_specialization = :subject_specialization,
+                                    contact = :contact, email = :email
+                                WHERE id = :id');
+        $upstmt->execute([
+            ':employee_id'            => $employee_id,
+            ':name'                   => $name,
+            ':subject_specialization' => $subject_specialization !== '' ? $subject_specialization : null,
+            ':contact'                => $contact !== '' ? $contact : null,
+            ':email'                  => $email,
+            ':id'                     => $teacher_id,
+        ]);
+
+        if ($linkedUserId > 0) {
+            if ($new_password !== '') {
+                $userUp = $db->prepare('UPDATE users SET email = :email, status = :status, password = :pwd WHERE id = :uid');
+                $userUp->execute([
+                    ':email'  => $email,
+                    ':status' => $account_status,
+                    ':pwd'    => password_hash($new_password, PASSWORD_BCRYPT),
+                    ':uid'    => $linkedUserId,
+                ]);
+            } else {
+                $userUp = $db->prepare('UPDATE users SET email = :email, status = :status WHERE id = :uid');
+                $userUp->execute([
+                    ':email'  => $email,
+                    ':status' => $account_status,
+                    ':uid'    => $linkedUserId,
+                ]);
+            }
+        }
+
+        $db->commit();
+        set_flash('success', "Faculty profile '{$name}' updated successfully.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Teacher update failed: ' . $e->getMessage());
+        set_flash('danger', 'Failed to update faculty profile.');
+    }
+    header('Location: teachers.php');
+    exit();
+}
+
+if ($action === 'delete') {
+    $teacher_id = (int)($_POST['teacher_id'] ?? 0);
+    if ($teacher_id <= 0) {
+        set_flash('danger', 'Invalid faculty member specified.');
+        header('Location: teachers.php');
+        exit();
+    }
+
+    try {
+        $db->beginTransaction();
+        $stmt = $db->prepare('SELECT user_id, name FROM teachers WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $teacher_id]);
+        $teacher = $stmt->fetch();
+
+        if (!$teacher) {
+            $db->rollBack();
+            set_flash('danger', 'Faculty record not found.');
+            header('Location: teachers.php');
+            exit();
+        }
+
+        if (!empty($teacher['user_id'])) {
+            $delUser = $db->prepare("DELETE FROM users WHERE id = :uid AND role = 'teacher'");
+            $delUser->execute([':uid' => (int)$teacher['user_id']]);
+        } else {
+            $delFac = $db->prepare('DELETE FROM teachers WHERE id = :id');
+            $delFac->execute([':id' => $teacher_id]);
+        }
+
+        $db->commit();
+        set_flash('success', "Faculty member '{$teacher['name']}' removed.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Teacher delete failed: ' . $e->getMessage());
+        set_flash('danger', 'Unable to remove faculty profile.');
+    }
+    header('Location: teachers.php');
+    exit();
+}
+
+header('Location: teachers.php');
+exit();
