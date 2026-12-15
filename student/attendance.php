@@ -33,7 +33,11 @@ if ($student) {
     }
 }
 
-$rate = $summary['total'] > 0 ? ((($summary['present_cnt'] + $summary['late_cnt']) / $summary['total']) * 100.0) : 100.0;
+$rate = calculate_attendance_rate(
+    (int)$summary['present_cnt'],
+    (int)$summary['late_cnt'],
+    (int)$summary['total']
+);
 
 include '../includes/header.php';
 include '../includes/sidebar.php';

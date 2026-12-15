@@ -49,11 +49,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'change_password') {
         $current = (string)($_POST['current_password'] ?? '');
-        $newPwd  = trim((string)($_POST['new_password'] ?? ''));
-        $confirm = trim((string)($_POST['confirm_password'] ?? ''));
+        $newPwd  = (string)($_POST['new_password'] ?? '');
+        $confirm = (string)($_POST['confirm_password'] ?? '');
 
-        if (strlen($newPwd) < 6 || $newPwd !== $confirm) {
-            set_flash('danger', 'New password must be at least 6 characters and match confirmation.');
+        $pwdErr = validate_password_strength($newPwd);
+        if ($pwdErr !== null || $newPwd !== $confirm) {
+            set_flash('danger', $pwdErr ?? 'New password and confirmation do not match.');
             header('Location: profile.php');
             exit();
         }
@@ -71,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':pwd' => password_hash($newPwd, PASSWORD_BCRYPT),
                 ':uid' => $userId,
             ]);
+            regenerate_authenticated_session();
             set_flash('success', 'Password changed successfully.');
         } catch (PDOException $e) {
             set_flash('danger', 'Failed to change password.');

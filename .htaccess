@@ -1,0 +1,13 @@
+# Prevent directory listing
+Options -Indexes
+
+# Block direct HTTP access to sensitive configuration, schema, git, and documentation files
+<FilesMatch "(^\.|Database\.php(\.example)?$|\.sql$|\.md$|^LICENSE$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

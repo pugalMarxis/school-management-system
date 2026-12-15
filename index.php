@@ -1,16 +1,14 @@
 <?php
 require_once 'includes/auth.php';
 
-// Redirect if user is already logged in
+// Redirect if user is already logged in with a valid role
 if (isset($_SESSION['user_id'], $_SESSION['user_role'])) {
-    if ($_SESSION['user_role'] === 'admin') {
-        header("Location: admin/dashboard.php");
-    } elseif ($_SESSION['user_role'] === 'teacher') {
-        header("Location: teacher/dashboard.php");
-    } else {
-        header("Location: student/dashboard.php");
+    $home = dashboard_path_for_role((string)$_SESSION['user_role']);
+    if ($home !== null) {
+        header('Location: ' . ltrim(str_replace('../', '', $home), '/'));
+        exit();
     }
-    exit();
+    invalidate_session_and_redirect('index.php', 'Your session role is invalid. Please sign in again.');
 }
 ?>
 <!DOCTYPE html>
@@ -387,8 +385,9 @@ if (isset($_SESSION['user_id'], $_SESSION['user_role'])) {
                             </div>
                         </div>
 
-                        <!-- Demo Credentials Quick Fill -->
-                        <div class="demo-credentials-box p-2.5 px-3 rounded-4 border bg-light mb-3">
+                        <?php if (is_demo_mode()): ?>
+                        <!-- Demo Credentials Quick Fill (Development / Local Demo Mode Only) -->
+                        <div class="demo-credentials-box p-3 rounded-4 border bg-light mb-3">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <span class="fw-bold text-dark" style="font-size: 0.78rem;"><i class="fa-solid fa-key text-primary me-1"></i> Quick Demo Access</span>
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2" style="font-size: 0.68rem;">Click to Autofill</span>
@@ -405,6 +404,7 @@ if (isset($_SESSION['user_id'], $_SESSION['user_role'])) {
                                 </button>
                             </div>
                         </div>
+                        <?php endif; ?>
 
                         <button type="submit" class="btn btn-login-pill w-100 mb-3" id="loginSubmitBtn">
                             <span id="loginBtnLabel">Login <i class="fa-solid fa-arrow-right ms-2"></i></span>
@@ -438,6 +438,7 @@ if (isset($_SESSION['user_id'], $_SESSION['user_role'])) {
         });
 
         document.getElementById('loginForm').addEventListener('submit', function () {
+            document.getElementById('loginSubmitBtn').disabled = true;
             document.getElementById('loginBtnLabel').classList.add('d-none');
             document.getElementById('loginBtnSpinner').classList.remove('d-none');
         });

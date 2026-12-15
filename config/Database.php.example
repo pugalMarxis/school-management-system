@@ -5,28 +5,57 @@
  */
 class Database {
     private $host = "localhost";
+    private $port = "3306";
     private $db_name = "school_management_db";
     private $username = "root";
     private $password = "YOUR_DATABASE_PASSWORD_HERE";
+    private $socket = "";
     public $conn;
 
+    public function __construct() {
+        $env = static function (string $key, string $default): string {
+            $val = getenv($key);
+            return ($val !== false && $val !== '') ? $val : $default;
+        };
+        $this->host     = $env('DB_HOST', $this->host);
+        $this->port     = $env('DB_PORT', $this->port);
+        $this->db_name  = $env('DB_NAME', $this->db_name);
+        $this->username = $env('DB_USER', $this->username);
+        $pass           = getenv('DB_PASS');
+        if ($pass !== false) {
+            $this->password = $pass;
+        }
+        $this->socket   = $env('DB_SOCKET', $this->socket);
+    }
+
     /**
-     * Instantiates connection to data server.
-     * @return PDO|null Returns active connection link or null upon structural failure.
+     * Instantiates (or returns cached) PDO connection to data server.
+     * @return PDO|null Returns active connection link.
      */
     public function getConnection() {
-        $this->conn = null;
+        if ($this->conn instanceof PDO) {
+            return $this->conn;
+        }
+
         try {
-            $dsn = "mysql:host=" . $this->host . ";dbname=" . $this->db_name . ";charset=utf8mb4";
+            if ($this->socket !== '') {
+                $dsn = "mysql:unix_socket=" . $this->socket . ";dbname=" . $this->db_name . ";charset=utf8mb4";
+            } else {
+                $dsn = "mysql:host=" . $this->host . ";port=" . $this->port . ";dbname=" . $this->db_name . ";charset=utf8mb4";
+            }
             $options = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ];
             $this->conn = new PDO($dsn, $this->username, $this->password, $options);
-        } catch(PDOException $exception) {
+        } catch (PDOException $exception) {
             error_log("Database connection failure: " . $exception->getMessage());
-            die("System Connection Fault. Please contact your infrastructure technician.");
+            if (!headers_sent()) {
+                http_response_code(503);
+                header('Content-Type: text/html; charset=UTF-8');
+            }
+            die("<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>Service Unavailable</title></head><body style='font-family:system-ui,sans-serif;padding:2rem;color:#172554;'><h2>System Connection Fault</h2><p>The database service is temporarily unavailable. Please verify MySQL/MariaDB is running or contact your administrator.</p></body></html>");
         }
         return $this->conn;
     }

@@ -18,8 +18,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'school_address'  => trim((string)($_POST['school_address'] ?? '')),
     ];
 
-    if ($fields['school_name'] === '' || $fields['currency_symbol'] === '') {
-        set_flash('danger', 'School name and currency symbol are required.');
+    if ($fields['school_name'] === '' || $fields['academic_year'] === '' || $fields['currency_symbol'] === '') {
+        set_flash('danger', 'School name, academic year, and currency symbol are required.');
+        header('Location: settings.php');
+        exit();
+    }
+
+    if ($fields['school_email'] !== '' && !filter_var($fields['school_email'], FILTER_VALIDATE_EMAIL)) {
+        set_flash('danger', 'Please enter a valid institutional email address.');
         header('Location: settings.php');
         exit();
     }

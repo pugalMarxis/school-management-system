@@ -8,7 +8,11 @@ require_role('admin', $db);
 
 try {
     $query = "SELECT t.*, u.email AS account_email, u.username, u.status AS account_status,
-                     (SELECT COUNT(DISTINCT cs.class_id) FROM class_subjects cs WHERE cs.teacher_id = t.id) AS assigned_classes
+                     (SELECT COUNT(*) FROM classes c
+                      WHERE c.class_teacher_id = t.id
+                         OR EXISTS (SELECT 1 FROM class_subjects cs WHERE cs.class_id = c.id AND cs.teacher_id = t.id)
+                         OR EXISTS (SELECT 1 FROM timetables tt WHERE tt.class_id = c.id AND tt.teacher_id = t.id)
+                     ) AS assigned_classes
               FROM teachers t
               LEFT JOIN users u ON t.user_id = u.id
               ORDER BY t.id DESC";
@@ -49,6 +53,7 @@ include '../includes/sidebar.php';
                     <option value="">All Account Statuses</option>
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
+                    <option value="unlinked">Unlinked</option>
                 </select>
             </div>
         </div>
@@ -76,10 +81,11 @@ include '../includes/sidebar.php';
                     <?php else: ?>
                         <?php foreach ($teachers as $row): ?>
                             <?php
-                                $accStatus = $row['account_status'] ?? 'active';
+                                $isLinked     = !empty($row['user_id']);
+                                $accStatus    = $isLinked ? ($row['account_status'] ?? 'active') : 'unlinked';
                                 $displayEmail = $row['account_email'] ?: ($row['email'] ?? '');
                             ?>
-                            <tr>
+                            <tr data-status="<?php echo e($accStatus); ?>">
                                 <td class="ps-4 fw-bold font-monospace text-primary"><?php echo e($row['employee_id']); ?></td>
                                 <td>
                                     <div class="fw-semibold"><?php echo e($row['name']); ?></div>
@@ -93,7 +99,9 @@ include '../includes/sidebar.php';
                                 <td class="tabular-nums text-muted"><?php echo e($row['contact'] ?: 'N/A'); ?></td>
                                 <td><span class="badge bg-light text-secondary border rounded-pill px-2 py-1"><?php echo e($row['username'] ?: 'Unlinked'); ?></span></td>
                                 <td>
-                                    <?php if ($accStatus === 'active'): ?>
+                                    <?php if (!$isLinked): ?>
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1">Unlinked</span>
+                                    <?php elseif ($accStatus === 'active'): ?>
                                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Active</span>
                                     <?php else: ?>
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1">Inactive</span>
@@ -112,18 +120,28 @@ include '../includes/sidebar.php';
                                             title="View Profile">
                                         <i class="fa-solid fa-eye text-info"></i>
                                     </button>
+                                    <?php if (!$isLinked): ?>
+                                        <button type="button" class="btn btn-sm btn-outline-warning ms-1 link-teacher-btn"
+                                                data-id="<?php echo (int)$row['id']; ?>"
+                                                data-name="<?php echo e($row['name']); ?>"
+                                                data-email="<?php echo e($displayEmail); ?>"
+                                                title="Create &amp; Link Portal Account">
+                                            <i class="fa-solid fa-link"></i>
+                                        </button>
+                                    <?php endif; ?>
                                     <button type="button" class="btn btn-sm btn-light border edit-teacher-btn ms-1"
                                             data-id="<?php echo (int)$row['id']; ?>"
+                                            data-linked="<?php echo $isLinked ? '1' : '0'; ?>"
                                             data-empid="<?php echo e($row['employee_id']); ?>"
                                             data-name="<?php echo e($row['name']); ?>"
                                             data-spec="<?php echo e($row['subject_specialization']); ?>"
                                             data-contact="<?php echo e($row['contact']); ?>"
                                             data-email="<?php echo e($displayEmail); ?>"
-                                            data-status="<?php echo e($accStatus); ?>"
+                                            data-status="<?php echo e($isLinked ? $accStatus : 'active'); ?>"
                                             title="Edit Faculty">
                                         <i class="fa-solid fa-user-pen text-success"></i>
                                     </button>
-                                    <form action="teacher_process.php?action=delete" method="POST" class="d-inline" onsubmit="return confirm('Remove this faculty member and their linked login account?');">
+                                    <form action="teacher_process.php?action=delete" method="POST" class="d-inline" onsubmit="return confirm('Remove this faculty member, their timetable slots, and their linked login account?');">
                                         <?php echo csrf_field(); ?>
                                         <input type="hidden" name="teacher_id" value="<?php echo (int)$row['id']; ?>">
                                         <button type="submit" class="btn btn-sm btn-light border ms-1" title="Delete Faculty">
@@ -231,12 +249,15 @@ include '../includes/sidebar.php';
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
+                <div class="alert alert-warning small py-2 d-none" id="edit_t_unlinked_alert">
+                    This faculty profile is not linked to a login account yet. Use the <strong>Link</strong> button to create portal credentials.
+                </div>
                 <div class="row g-3 mb-3">
                     <div class="col-6">
                         <label class="form-label fw-medium">Employee ID</label>
                         <input type="text" name="employee_id" id="edit_employee_id" class="form-control" required>
                     </div>
-                    <div class="col-6">
+                    <div class="col-6" id="edit_t_status_wrap">
                         <label class="form-label fw-medium">Account Status</label>
                         <select name="account_status" id="edit_t_status" class="form-select">
                             <option value="active">Active</option>
@@ -258,9 +279,9 @@ include '../includes/sidebar.php';
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Email Address</label>
-                    <input type="email" name="email" id="edit_t_email" class="form-control" required>
+                    <input type="email" name="email" id="edit_t_email" class="form-control">
                 </div>
-                <div class="mb-1">
+                <div class="mb-1" id="edit_t_pwd_wrap">
                     <label class="form-label fw-medium">Reset Password <small class="text-muted">(leave blank to keep current)</small></label>
                     <input type="password" name="new_password" class="form-control" minlength="6" placeholder="Optional new password">
                 </div>
@@ -268,6 +289,38 @@ include '../includes/sidebar.php';
             <div class="modal-footer bg-light border-top-0">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" class="btn btn-success px-4 text-white">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Link Teacher Account -->
+<div class="modal fade" id="linkTeacherModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="teacher_process.php?action=link_account" method="POST" class="modal-content border-0 shadow">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="teacher_id" id="link_teacher_id">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold">Link Login Account: <span id="link_teacher_name"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Username</label>
+                    <input type="text" name="username" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Email Address</label>
+                    <input type="email" name="email" id="link_teacher_email" class="form-control" required>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label fw-medium">Initial Password</label>
+                    <input type="password" name="password" class="form-control" minlength="6" required>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary px-4">Create &amp; Link</button>
             </div>
         </form>
     </div>
@@ -281,12 +334,11 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function filterTeachers() {
         const token = searchInput.value.toLowerCase();
-        const statusVal = statusSelect.value.toLowerCase();
+        const statusVal = statusSelect.value;
         rows.forEach(row => {
             if (row.cells.length < 2) return;
             const matchText = row.innerText.toLowerCase().includes(token);
-            const statusCell = row.cells[5].innerText.trim().toLowerCase();
-            const matchStatus = !statusVal || statusCell === statusVal;
+            const matchStatus = !statusVal || row.dataset.status === statusVal;
             row.style.display = (matchText && matchStatus) ? '' : 'none';
         });
     }
@@ -310,15 +362,30 @@ document.addEventListener("DOMContentLoaded", function() {
 
     document.querySelectorAll('.edit-teacher-btn').forEach(btn => {
         btn.addEventListener('click', function() {
+            const linked = this.dataset.linked === '1';
             document.getElementById('edit_teacher_id').value = this.dataset.id;
             document.getElementById('edit_employee_id').value = this.dataset.empid;
             document.getElementById('edit_t_name').value = this.dataset.name;
             document.getElementById('edit_t_spec').value = this.dataset.spec;
             document.getElementById('edit_t_contact').value = this.dataset.contact;
             document.getElementById('edit_t_email').value = this.dataset.email;
+            document.getElementById('edit_t_email').required = linked;
             document.getElementById('edit_t_status').value = this.dataset.status;
 
+            document.getElementById('edit_t_unlinked_alert').classList.toggle('d-none', linked);
+            document.getElementById('edit_t_status_wrap').classList.toggle('d-none', !linked);
+            document.getElementById('edit_t_pwd_wrap').classList.toggle('d-none', !linked);
+
             new bootstrap.Modal(document.getElementById('editTeacherModal')).show();
+        });
+    });
+
+    document.querySelectorAll('.link-teacher-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('link_teacher_id').value = this.dataset.id;
+            document.getElementById('link_teacher_name').innerText = this.dataset.name;
+            document.getElementById('link_teacher_email').value = this.dataset.email || '';
+            new bootstrap.Modal(document.getElementById('linkTeacherModal')).show();
         });
     });
 });

@@ -17,7 +17,15 @@ try {
     $totalCollected = (float)$db->query('SELECT COALESCE(SUM(amount_paid), 0) FROM payments')->fetchColumn();
     $totalPending   = max(0.0, $totalInvoiced - $totalCollected);
     $bookCount      = (int)$db->query('SELECT COUNT(*) FROM library_books')->fetchColumn();
-    $attendanceAvg  = (float)($db->query("SELECT COALESCE((SUM(CASE WHEN status='Present' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)) * 100, 100) FROM attendance")->fetchColumn() ?? 100.0);
+    $attRow         = $db->query("SELECT COUNT(*) AS total_cnt,
+                                         COALESCE(SUM(CASE WHEN status='Present' THEN 1 ELSE 0 END), 0) AS present_cnt,
+                                         COALESCE(SUM(CASE WHEN status='Late' THEN 1 ELSE 0 END), 0) AS late_cnt
+                                  FROM attendance")->fetch() ?: [];
+    $attendanceAvg  = calculate_attendance_rate(
+        (int)($attRow['present_cnt'] ?? 0),
+        (int)($attRow['late_cnt'] ?? 0),
+        (int)($attRow['total_cnt'] ?? 0)
+    );
 
     $recentStudents = $db->query("SELECT s.admission_no, s.name, s.created_at, c.class_name, c.section
                                   FROM students s
@@ -30,7 +38,7 @@ try {
 } catch (PDOException $e) {
     error_log('Admin dashboard metrics error: ' . $e->getMessage());
     $studentCount = $teacherCount = $classCount = $subjectCount = $bookCount = 0;
-    $totalCollected = $totalPending = 0.0;
+    $totalInvoiced = $totalCollected = $totalPending = 0.0;
     $attendanceAvg = 100.0;
     $recentStudents = $recentNotices = $upcomingExams = [];
 }

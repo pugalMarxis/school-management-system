@@ -1,4 +1,8 @@
 <?php
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
 require_once __DIR__ . '/auth.php';
 if (!isset($_SESSION['user_id'], $_SESSION['user_role'])) {
     header('Location: ../index.php');

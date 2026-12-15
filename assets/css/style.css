@@ -59,7 +59,7 @@
 
 /* Base Typography & Canvas */
 html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 body {

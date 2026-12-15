@@ -1,3 +1,9 @@
+<?php
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+?>
     </main>
     <footer class="footer mt-auto py-3 px-4 text-center">
         <span>&copy; <?php echo date('Y'); ?> <strong><?php echo function_exists('e') ? e($schoolName ?? 'EduManage') : 'EduManage'; ?></strong> Academic Management Suite. All Rights Reserved.</span>

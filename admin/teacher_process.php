@@ -22,10 +22,11 @@ if ($action === 'create') {
 
     $username    = trim((string)($_POST['username'] ?? ''));
     $email       = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
-    $rawPassword = trim((string)($_POST['password'] ?? ''));
+    $rawPassword = (string)($_POST['password'] ?? '');
+    $pwdErr      = validate_password_strength($rawPassword);
 
-    if ($employee_id === '' || $name === '' || $username === '' || !$email || strlen($rawPassword) < 6) {
-        set_flash('danger', 'Please complete all required fields with a valid email and a password of at least 6 characters.');
+    if ($employee_id === '' || $name === '' || $username === '' || !$email || $pwdErr !== null) {
+        set_flash('danger', $pwdErr ?? 'Please complete all required fields with a valid email and password.');
         header('Location: teachers.php');
         exit();
     }
@@ -87,20 +88,24 @@ if ($action === 'update') {
     $name                   = trim((string)($_POST['name'] ?? ''));
     $subject_specialization = trim((string)($_POST['subject_specialization'] ?? ''));
     $contact                = trim((string)($_POST['contact'] ?? ''));
-    $email                  = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $rawEmail               = trim((string)($_POST['email'] ?? ''));
+    $email                  = $rawEmail !== '' ? filter_var($rawEmail, FILTER_VALIDATE_EMAIL) : false;
     $account_status         = ($_POST['account_status'] ?? 'active') === 'inactive' ? 'inactive' : 'active';
-    $new_password           = trim((string)($_POST['new_password'] ?? ''));
+    $new_password           = (string)($_POST['new_password'] ?? '');
 
-    if ($teacher_id <= 0 || $employee_id === '' || $name === '' || !$email) {
-        set_flash('danger', 'Please provide valid teacher details and email address.');
+    if ($teacher_id <= 0 || $employee_id === '' || $name === '') {
+        set_flash('danger', 'Please provide valid teacher details.');
         header('Location: teachers.php');
         exit();
     }
 
-    if ($new_password !== '' && strlen($new_password) < 6) {
-        set_flash('danger', 'New password must be at least 6 characters.');
-        header('Location: teachers.php');
-        exit();
+    if ($new_password !== '') {
+        $pwdErr = validate_password_strength($new_password);
+        if ($pwdErr !== null) {
+            set_flash('danger', $pwdErr);
+            header('Location: teachers.php');
+            exit();
+        }
     }
 
     try {
@@ -124,6 +129,11 @@ if ($action === 'update') {
 
         $linkedUserId = (int)($teacherRow['user_id'] ?? 0);
         if ($linkedUserId > 0) {
+            if (!$email) {
+                set_flash('danger', 'Please provide a valid email address for the linked portal account.');
+                header('Location: teachers.php');
+                exit();
+            }
             $emailDup = $db->prepare('SELECT id FROM users WHERE email = :email AND id != :uid LIMIT 1');
             $emailDup->execute([':email' => $email, ':uid' => $linkedUserId]);
             if ($emailDup->fetch()) {
@@ -131,6 +141,10 @@ if ($action === 'update') {
                 header('Location: teachers.php');
                 exit();
             }
+        } elseif ($rawEmail !== '' && !$email) {
+            set_flash('danger', 'Please provide a valid email address.');
+            header('Location: teachers.php');
+            exit();
         }
 
         $db->beginTransaction();
@@ -145,7 +159,7 @@ if ($action === 'update') {
             ':name'                   => $name,
             ':subject_specialization' => $subject_specialization !== '' ? $subject_specialization : null,
             ':contact'                => $contact !== '' ? $contact : null,
-            ':email'                  => $email,
+            ':email'                  => $email ?: null,
             ':id'                     => $teacher_id,
         ]);
 
@@ -166,16 +180,90 @@ if ($action === 'update') {
                     ':uid'    => $linkedUserId,
                 ]);
             }
+            $db->commit();
+            set_flash('success', "Faculty profile '{$name}' updated successfully.");
+        } else {
+            $db->commit();
+            if ($new_password !== '' || $account_status === 'inactive') {
+                set_flash('warning', "Faculty profile '{$name}' updated, but no portal login is linked yet. Use 'Link Account' to create login credentials.");
+            } else {
+                set_flash('success', "Faculty profile '{$name}' updated successfully.");
+            }
         }
-
-        $db->commit();
-        set_flash('success', "Faculty profile '{$name}' updated successfully.");
     } catch (PDOException $e) {
         if ($db->inTransaction()) {
             $db->rollBack();
         }
         error_log('Teacher update failed: ' . $e->getMessage());
         set_flash('danger', 'Failed to update faculty profile.');
+    }
+    header('Location: teachers.php');
+    exit();
+}
+
+if ($action === 'link_account') {
+    $teacher_id  = (int)($_POST['teacher_id'] ?? 0);
+    $username    = trim((string)($_POST['username'] ?? ''));
+    $email       = filter_var(trim((string)($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $rawPassword = (string)($_POST['password'] ?? '');
+    $pwdErr      = validate_password_strength($rawPassword);
+
+    if ($teacher_id <= 0 || $username === '' || !$email || $pwdErr !== null) {
+        set_flash('danger', $pwdErr ?? 'Please provide a valid username, email, and password.');
+        header('Location: teachers.php');
+        exit();
+    }
+
+    try {
+        $db->beginTransaction();
+
+        $tStmt = $db->prepare('SELECT id, user_id, name FROM teachers WHERE id = :id FOR UPDATE');
+        $tStmt->execute([':id' => $teacher_id]);
+        $tRow = $tStmt->fetch();
+
+        if (!$tRow) {
+            $db->rollBack();
+            set_flash('danger', 'Faculty record not found.');
+            header('Location: teachers.php');
+            exit();
+        }
+        if (!empty($tRow['user_id'])) {
+            $db->rollBack();
+            set_flash('warning', 'This faculty profile already has a linked portal account.');
+            header('Location: teachers.php');
+            exit();
+        }
+
+        $dup = $db->prepare('SELECT id FROM users WHERE username = :u OR email = :e LIMIT 1');
+        $dup->execute([':u' => $username, ':e' => $email]);
+        if ($dup->fetch()) {
+            $db->rollBack();
+            set_flash('danger', 'That username or email is already in use.');
+            header('Location: teachers.php');
+            exit();
+        }
+
+        $uStmt = $db->prepare("INSERT INTO users (username, password, email, role, status) VALUES (:u, :p, :e, 'teacher', 'active')");
+        $uStmt->execute([
+            ':u' => $username,
+            ':p' => password_hash($rawPassword, PASSWORD_BCRYPT),
+            ':e' => $email,
+        ]);
+        $newUid = (int)$db->lastInsertId();
+
+        $db->prepare('UPDATE teachers SET user_id = :uid, email = :e WHERE id = :tid')->execute([
+            ':uid' => $newUid,
+            ':e'   => $email,
+            ':tid' => $teacher_id,
+        ]);
+        $db->commit();
+        set_flash('success', "Portal login account '{$username}' linked to '{$tRow['name']}'.");
+    } catch (PDOException $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Teacher link account error: ' . $e->getMessage());
+        set_flash('danger', 'Failed to link faculty login account.');
     }
     header('Location: teachers.php');
     exit();
@@ -191,7 +279,7 @@ if ($action === 'delete') {
 
     try {
         $db->beginTransaction();
-        $stmt = $db->prepare('SELECT user_id, name FROM teachers WHERE id = :id LIMIT 1');
+        $stmt = $db->prepare('SELECT user_id, name FROM teachers WHERE id = :id FOR UPDATE');
         $stmt->execute([':id' => $teacher_id]);
         $teacher = $stmt->fetch();
 

@@ -1,5 +1,11 @@
 <?php
-$role = $_SESSION['user_role'] ?? 'student';
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+$role = in_array((string)($_SESSION['user_role'] ?? ''), ['admin', 'teacher', 'student'], true)
+    ? (string)$_SESSION['user_role']
+    : 'student';
 $current_page = basename($_SERVER['PHP_SELF']);
 $current_dir  = basename(dirname($_SERVER['PHP_SELF']));
 $username = $_SESSION['username'] ?? 'User';
@@ -164,9 +170,12 @@ $active_title = $page_titles[$current_page] ?? 'Workspace';
             </a>
         <?php endif; ?>
 
-        <a href="../logout.php" class="list-group-item list-group-item-action text-danger mt-4">
-            <i class="fa-solid fa-right-from-bracket"></i><span>Sign Out</span>
-        </a>
+        <form action="../logout.php" method="POST" class="mt-4">
+            <?php echo csrf_field(); ?>
+            <button type="submit" class="list-group-item list-group-item-action text-danger w-100 text-start">
+                <i class="fa-solid fa-right-from-bracket"></i><span>Sign Out</span>
+            </button>
+        </form>
     </div>
 </div>
 
@@ -200,7 +209,12 @@ $active_title = $page_titles[$current_page] ?? 'Workspace';
                     <li><a class="dropdown-item py-2" href="../<?php echo e($role); ?>/dashboard.php"><i class="fa-solid fa-gauge-high me-2 text-primary"></i>Dashboard</a></li>
                     <li><a class="dropdown-item py-2" href="../<?php echo e($role); ?>/profile.php"><i class="fa-solid fa-user-gear me-2 text-primary"></i>My Profile</a></li>
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li><a class="dropdown-item py-2 text-danger" href="../logout.php"><i class="fa-solid fa-power-off me-2"></i>Logout</a></li>
+                    <li>
+                        <form action="../logout.php" method="POST" class="m-0">
+                            <?php echo csrf_field(); ?>
+                            <button type="submit" class="dropdown-item py-2 text-danger w-100 text-start"><i class="fa-solid fa-power-off me-2"></i>Logout</button>
+                        </form>
+                    </li>
                 </ul>
             </div>
         </div>

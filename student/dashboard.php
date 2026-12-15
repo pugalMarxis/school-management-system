@@ -11,6 +11,7 @@ $currency          = get_setting($db, 'currency_symbol', '$');
 $student           = null;
 $attendanceSummary = ['total' => 0, 'present_cnt' => 0, 'late_cnt' => 0, 'absent_cnt' => 0];
 $results           = [];
+$totalResultsCount = 0;
 $timetable         = [];
 $assignments       = [];
 $feeSummary        = ['total_invoiced' => 0.0, 'total_paid' => 0.0];
@@ -30,6 +31,10 @@ try {
                                  FROM attendance WHERE student_id = :sid");
         $attStmt->execute([':sid' => $sid]);
         $attendanceSummary = $attStmt->fetch() ?: $attendanceSummary;
+
+        $resCntStmt = $db->prepare('SELECT COUNT(*) FROM results WHERE student_id = :sid');
+        $resCntStmt->execute([':sid' => $sid]);
+        $totalResultsCount = (int)$resCntStmt->fetchColumn();
 
         $resStmt = $db->prepare("SELECT r.*, e.exam_name, e.term, e.date, sub.subject_name, sub.subject_code
                                  FROM results r
@@ -78,9 +83,11 @@ try {
     error_log('Student dashboard error: ' . $e->getMessage());
 }
 
-$attRate = ($attendanceSummary['total'] > 0)
-    ? ((($attendanceSummary['present_cnt'] + $attendanceSummary['late_cnt']) / $attendanceSummary['total']) * 100.0)
-    : 100.0;
+$attRate = calculate_attendance_rate(
+    (int)$attendanceSummary['present_cnt'],
+    (int)$attendanceSummary['late_cnt'],
+    (int)$attendanceSummary['total']
+);
 $outstandingFee = max(0.0, $feeSummary['total_invoiced'] - $feeSummary['total_paid']);
 
 include '../includes/header.php';
@@ -130,7 +137,7 @@ include '../includes/sidebar.php';
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <div class="kpi-label mb-2">Exam Results</div>
-                    <div class="kpi-value"><?php echo count($results); ?></div>
+                    <div class="kpi-value"><?php echo (int)$totalResultsCount; ?></div>
                     <div class="small mt-1"><a href="results.php" class="text-decoration-none text-success fw-semibold">View Grade Book &rarr;</a></div>
                 </div>
                 <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="fa-solid fa-award"></i></div>

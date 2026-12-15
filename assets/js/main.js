@@ -28,9 +28,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const statusAlerts = document.querySelectorAll(".alert-dismissible");
     statusAlerts.forEach(function (alert) {
         setTimeout(function () {
-            const bsAlert = bootstrap.Alert.getInstance(alert);
-            if (bsAlert) {
-                bsAlert.close();
+            if (typeof bootstrap !== "undefined" && bootstrap.Alert) {
+                bootstrap.Alert.getOrCreateInstance(alert).close();
             } else {
                 alert.style.transition = "opacity 0.5s ease";
                 alert.style.opacity = "0";

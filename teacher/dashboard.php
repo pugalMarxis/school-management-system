@@ -13,6 +13,7 @@ $todaySchedule        = [];
 $assignedClasses      = [];
 $assignedSubjects     = [];
 $exams                = [];
+$examCount            = 0;
 $recentAssignments    = [];
 $notices              = [];
 $todayDay             = date('l');
@@ -38,23 +39,8 @@ try {
             }
         }
 
-        $clsStmt = $db->prepare("SELECT DISTINCT c.id, c.class_name, c.section, c.room_no
-                                 FROM classes c
-                                 LEFT JOIN class_subjects cs ON cs.class_id = c.id
-                                 LEFT JOIN timetables tt ON tt.class_id = c.id
-                                 WHERE c.class_teacher_id = :t1 OR cs.teacher_id = :t2 OR tt.teacher_id = :t3
-                                 ORDER BY c.class_name ASC, c.section ASC");
-        $clsStmt->execute([':t1' => $tid, ':t2' => $tid, ':t3' => $tid]);
-        $assignedClasses = $clsStmt->fetchAll();
-
-        $subStmt = $db->prepare("SELECT DISTINCT sub.id, sub.subject_code, sub.subject_name
-                                 FROM subjects sub
-                                 LEFT JOIN class_subjects cs ON cs.subject_id = sub.id
-                                 LEFT JOIN timetables tt ON tt.subject_id = sub.id
-                                 WHERE cs.teacher_id = :t1 OR tt.teacher_id = :t2
-                                 ORDER BY sub.subject_name ASC");
-        $subStmt->execute([':t1' => $tid, ':t2' => $tid]);
-        $assignedSubjects = $subStmt->fetchAll();
+        $assignedClasses  = get_teacher_assigned_classes($db, $tid);
+        $assignedSubjects = get_teacher_assigned_subjects($db, $tid);
 
         $asnStmt = $db->prepare("SELECT a.*, c.class_name, c.section, s.subject_code
                                  FROM assignments a
@@ -64,9 +50,23 @@ try {
                                  ORDER BY a.due_date ASC LIMIT 5");
         $asnStmt->execute([':tid' => $tid, ':uid' => $user_id]);
         $recentAssignments = $asnStmt->fetchAll();
+
+        $allowedIds = array_map(fn($c) => (int)$c['id'], $assignedClasses);
+        if (!empty($allowedIds)) {
+            $placeholders = implode(',', array_fill(0, count($allowedIds), '?'));
+            $exCntStmt = $db->prepare("SELECT COUNT(*) FROM exams WHERE class_id IS NULL OR class_id IN ({$placeholders})");
+            $exCntStmt->execute($allowedIds);
+            $examCount = (int)$exCntStmt->fetchColumn();
+
+            $exStmt = $db->prepare("SELECT * FROM exams WHERE class_id IS NULL OR class_id IN ({$placeholders}) ORDER BY date DESC LIMIT 5");
+            $exStmt->execute($allowedIds);
+            $exams = $exStmt->fetchAll();
+        } else {
+            $examCount = (int)$db->query('SELECT COUNT(*) FROM exams WHERE class_id IS NULL')->fetchColumn();
+            $exams     = $db->query('SELECT * FROM exams WHERE class_id IS NULL ORDER BY date DESC LIMIT 5')->fetchAll();
+        }
     }
 
-    $exams   = $db->query('SELECT * FROM exams ORDER BY date DESC LIMIT 5')->fetchAll();
     $notices = get_notices_for_role($db, 'teacher', 4);
 } catch (PDOException $e) {
     error_log('Teacher dashboard query error: ' . $e->getMessage());
@@ -147,7 +147,7 @@ include '../includes/sidebar.php';
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <div class="kpi-label mb-2">Scheduled Exams</div>
-                    <div class="kpi-value"><?php echo count($exams); ?></div>
+                    <div class="kpi-value"><?php echo (int)$examCount; ?></div>
                 </div>
                 <div class="kpi-icon-box bg-warning bg-opacity-10 text-warning"><i class="fa-solid fa-calendar-days"></i></div>
             </div>
